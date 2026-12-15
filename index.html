@@ -1,0 +1,5239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cumpleaños en el Infierno — Lady, Dante & Vergil</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #07050a;
+      color: #f4eff8;
+      font-family: 'Courier New', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+    #game-wrap {
+      position: relative;
+      width: 960px;
+      max-width: 98vw;
+      aspect-ratio: 16 / 9;
+      border: 3px solid #d62839;
+      box-shadow: 0 0 36px rgba(214, 40, 57, 0.35), 0 0 18px rgba(138, 43, 226, 0.25);
+      background: #0b0810;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: rgba(8, 5, 13, 0.9);
+      padding: 24px;
+      text-align: center;
+    }
+    .overlay.active { display: flex; }
+    h1 {
+      font-size: 2.15rem;
+      color: #ff4d5a;
+      letter-spacing: 3px;
+      text-shadow: 0 0 16px rgba(255, 77, 90, 0.65);
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: #d3c9de;
+      margin-bottom: 22px;
+      font-size: 0.95rem;
+    }
+    button {
+      background: #1b1324;
+      color: #fff;
+      border: 2px solid #ff4d5a;
+      padding: 10px 22px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 6px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    button:hover { background: #d62839; transform: scale(1.03); }
+    #dialog-box {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 18px;
+      background: rgba(11, 8, 16, 0.95);
+      border: 3px solid #f4eff8;
+      padding: 14px 18px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+    #dialog-box.active { display: flex; }
+    #dialog-speaker {
+      color: #ff4d5a;
+      font-weight: bold;
+      font-size: 0.96rem;
+      letter-spacing: 1px;
+    }
+    #dialog-text {
+      color: #f4eff8;
+      font-size: 0.95rem;
+      line-height: 1.42;
+      min-height: 2.5em;
+    }
+    #dialog-hint {
+      color: #9e93ad;
+      font-size: 0.78rem;
+      text-align: right;
+    }
+    #inv-panel {
+      align-items: stretch;
+      justify-content: flex-start;
+      text-align: left;
+      gap: 16px;
+    }
+    .inv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .inv-card {
+      border: 2px solid #594a68;
+      background: #130e19;
+      padding: 14px;
+    }
+    .inv-card h3 {
+      color: #ff4d5a;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #3c3047;
+      padding-bottom: 4px;
+    }
+    .weapon-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin: 6px 0;
+      padding: 8px 10px;
+      border-color: #6b5a7c;
+      font-size: 0.86rem;
+    }
+    .weapon-btn.equipped {
+      border-color: #4cc9f0;
+      background: #18293b;
+    }
+    .weapon-stats-box {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid #4cc9f0;
+      background: #101926;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .note-item {
+      border-left: 3px solid #ff4d5a;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      background: #1b1423;
+      font-size: 0.85rem;
+    }
+    #controls-bar {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: #b1a5bf;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <!-- Menú principal -->
+    <div id="menu-overlay" class="overlay active">
+      <div style="font-size:0.88rem;letter-spacing:4px;color:#ffd166;margin-bottom:6px;text-transform:uppercase;">★ EDICIÓN ESPECIAL DE FIESTA INFERNAL ★</div>
+      <h1 style="font-size:2.45rem;line-height:1.15;">FELIZ CUMPLEAÑOS LADY</h1>
+      <p class="subtitle">Lady • Dante • Vergil • Gemas Rojas, Marilyn Manson &amp; Checkpoints</p>
+      <div>
+        <button id="btn-continue" style="display:none;border-color:#38e08a;color:#b7ffd8;">CONTINUAR PARTIDA</button>
+        <button id="btn-start">INICIAR HISTORIA</button>
+      </div>
+    </div>
+
+    <!-- Menú de pausa (ESC) -->
+    <div id="pause-overlay" class="overlay" style="z-index:30;">
+      <div style="font-size:0.85rem;letter-spacing:3px;color:#ffd166;margin-bottom:6px;">★ PARTIDA EN PAUSA ★</div>
+      <h1 style="font-size:2rem;margin-bottom:8px;">PAUSA</h1>
+      <p id="pause-subtitle" class="subtitle" style="margin-bottom:16px;">Pulsa [ESC] para continuar</p>
+      <div style="display:flex;flex-direction:column;width:290px;max-width:90%;">
+        <button id="btn-pause-resume" style="border-color:#38e08a;color:#b7ffd8;">REANUDAR [ESC]</button>
+        <button id="btn-pause-inv">INVENTARIO [T]</button>
+        <button id="btn-pause-checkpoint" style="display:none;border-color:#4cc9f0;color:#caf0f8;">CARGAR CHECKPOINT</button>
+        <button id="btn-pause-restart">REINICIAR HISTORIA</button>
+        <button id="btn-pause-menu" style="border-color:#9e93ad;color:#d3c9de;">MENÚ PRINCIPAL</button>
+      </div>
+    </div>
+
+    <!-- Inventario (T) -->
+    <div id="inv-panel" class="overlay">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="color:#ff4d5a;">INVENTARIO [T para cerrar]</h2>
+        <button id="btn-close-inv">Cerrar [T]</button>
+      </div>
+      <div class="inv-grid">
+        <div class="inv-card">
+          <h3>Armas equipables</h3>
+          <div id="weapons-list"></div>
+        </div>
+        <div class="inv-card">
+          <h3>Notas y pistas recogidas</h3>
+          <div id="notes-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pantalla final / derrota -->
+    <div id="end-overlay" class="overlay">
+      <h1 id="end-title">FIN</h1>
+      <p id="end-subtitle" class="subtitle"></p>
+      <button id="btn-continue-end" style="display:none;border-color:#38e08a;color:#b7ffd8;">CONTINUAR DESDE CHECKPOINT</button>
+      <button id="btn-restart">VOLVER A JUGAR</button>
+    </div>
+
+    <!-- Cuadro de diálogo -->
+    <div id="dialog-box">
+      <div id="dialog-speaker"></div>
+      <div id="dialog-text"></div>
+      <div id="dialog-hint">Presiona [E] o clic para continuar</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const menuOverlay = document.getElementById('menu-overlay');
+    const invPanel = document.getElementById('inv-panel');
+    const endOverlay = document.getElementById('end-overlay');
+    const dialogBox = document.getElementById('dialog-box');
+    const dialogSpeaker = document.getElementById('dialog-speaker');
+    const dialogText = document.getElementById('dialog-text');
+    const weaponsList = document.getElementById('weapons-list');
+    const notesList = document.getElementById('notes-list');
+
+    // Imágenes opcionales en assets/img/
+    const ASSET_PATHS = {
+      img: {
+        intro1: 'assets/img/intro_1_cama.png',
+        intro2: 'assets/img/intro_2_dante.png',
+        intro3: 'assets/img/intro_3_portal.png',
+        lady: 'assets/img/lady_sprite.png',
+        dante: 'assets/img/dante_sprite.png',
+        vergil: 'assets/img/vergil_sprite.png'
+      }
+    };
+
+    const loadedImages = {};
+    for (const [k, src] of Object.entries(ASSET_PATHS.img)) {
+      const img = new Image();
+      img.onload = () => { loadedImages[k] = img; };
+      img.src = src;
+    }
+
+    // Sonidos de pasos, dash, golpes, disparos y recarga (Web Audio API, sin música de fondo)
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playStepSound() {
+      const ctxA = getAudioCtx();
+      const now = ctxA.currentTime;
+      const osc = ctxA.createOscillator();
+      const gain = ctxA.createGain();
+      osc.type = 'triangle';
+      const baseFreq = 92 + Math.random() * 24;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.065);
+      gain.gain.setValueAtTime(0.065, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.connect(gain);
+      gain.connect(ctxA.destination);
+      osc.start(now);
+      osc.stop(now + 0.075);
+    }
+
+    function playDashSound() {
+      const ctxA = getAudioCtx();
+      const now = ctxA.currentTime;
+      const osc = ctxA.createOscillator();
+      const gain = ctxA.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.16);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      osc.connect(gain);
+      gain.connect(ctxA.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    }
+
+    function playReloadSound() {
+      const ctxA = getAudioCtx();
+      const now = ctxA.currentTime;
+      [280, 440].forEach((freq, idx) => {
+        const osc = ctxA.createOscillator();
+        const gain = ctxA.createGain();
+        osc.type = 'square';
+        const t = now + idx * 0.09;
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, t + 0.06);
+        gain.gain.setValueAtTime(0.05, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(t);
+        osc.stop(t + 0.07);
+      });
+    }
+
+    function playHitSound(kind = 'hit') {
+      const ctxA = getAudioCtx();
+      const now = ctxA.currentTime;
+      const osc = ctxA.createOscillator();
+      const gain = ctxA.createGain();
+
+      if (kind === 'melee') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(250, now);
+        osc.frequency.exponentialRampToValueAtTime(62, now + 0.14);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now);
+        osc.stop(now + 0.155);
+      } else if (kind === 'shotgun') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(155, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.16);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else if (kind === 'pistol') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(310, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
+        gain.gain.setValueAtTime(0.075, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else if (kind === 'damage') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(130, now);
+        osc.frequency.linearRampToValueAtTime(52, now + 0.18);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      } else if (kind === 'immune') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.linearRampToValueAtTime(95, now + 0.08);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(185, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.09);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+    }
+
+    // Cinemática inicial imagen por imagen con texto
+    const INTRO_SLIDES = [
+      {
+        imgKey: 'intro1',
+        scene: 'bed',
+        speaker: 'Lady',
+        text: 'Ugh... ¿por qué hace tanto frío y huele a azufre? Apenas estaba levantándome de la cama...'
+      },
+      {
+        imgKey: 'intro2',
+        scene: 'dante',
+        speaker: 'Dante',
+        text: 'Perdón por despertarte así, pero en el infierno no había teléfonos para felicitarte. ¡Feliz cumpleaños!'
+      },
+      {
+        imgKey: 'intro3',
+        scene: 'portal',
+        speaker: 'Dante',
+        text: 'Te abrí un atajo directo al infierno. Cruza el portal, reparte golpes y plomo con los demonios, saluda a Vergil y alcánzame al final.'
+      }
+    ];
+
+    // Armas con forma característica
+    const WEAPONS = [
+      {
+        id: 'pistols',
+        name: 'Pistolas Dobles (Kalina-Style)',
+        type: 'gun',
+        damage: 22,
+        magSize: 12,
+        ammo: 12,
+        reloadMs: 950,
+        cooldownMs: 165,
+        bulletSpeed: 660,
+        color: '#f8f9fa',
+        unlocked: true
+      },
+      {
+        id: 'blade',
+        name: 'Espada Demoníaca Rebellion-Cut',
+        type: 'melee',
+        damage: 44,
+        range: 84,
+        cooldownMs: 280,
+        color: '#ff4d5a',
+        unlocked: true
+      },
+      {
+        id: 'shotgun',
+        name: 'Escopeta Infernal de Doble Cañón',
+        type: 'gun',
+        damage: 16,
+        pellets: 5,
+        magSize: 6,
+        ammo: 6,
+        reloadMs: 1200,
+        cooldownMs: 460,
+        bulletSpeed: 560,
+        color: '#ffbe0b',
+        unlocked: false
+      }
+    ];
+
+    function createEnemy(cfg) {
+      return {
+        ...cfg,
+        hp: cfg.maxHp,
+        swingTimer: 0,
+        swingMax: 0.36,
+        swingCooldown: 0,
+        swingDir: 1,
+        fireCooldown: cfg.fireInterval || 2.1
+      };
+    }
+
+    const ROOMS = [
+      {
+        name: 'Habitación 1: Catacumbas de Obsidiana',
+        wallTop: '#161021',
+        wallSide: '#100c18',
+        floorBase: '#1d162b',
+        floorAlt: '#241b36',
+        trim: '#7b2cbf',
+        portalColor: 'purple',
+        decor: 'pillars',
+        enemies: [
+          { x: 610, y: 175, maxHp: 65, speed: 74, kind: 'hell_imp', vuln: 'gun', attackStyle: 'melee', phase: 0 },
+          { x: 695, y: 275, maxHp: 85, speed: 68, kind: 'shadow_stalker', vuln: 'melee', attackStyle: 'melee', phase: 1.2 },
+          { x: 650, y: 380, maxHp: 65, speed: 70, kind: 'hell_imp', vuln: 'gun', attackStyle: 'melee', phase: 2.3 }
+        ],
+        pickups: [
+          {
+            x: 265, y: 155, kind: 'note', taken: false,
+            title: 'Nota de Dante',
+            text: 'Los Hell Imps resisten la espada (usa disparos); los Shadow Stalkers resisten las balas (usa la espada). ¡SPACE hace dash!'
+          },
+          {
+            x: 470, y: 405, kind: 'weapon', weaponId: 'shotgun', taken: false,
+            title: 'Escopeta Infernal',
+            text: 'Regalo de cumpleaños de doble cañón: Escopeta Infernal añadida al inventario [T].'
+          }
+        ],
+        portal: { x: 865, y: 270 }
+      },
+      {
+        name: 'Habitación 2: Forja del Abismo Azul',
+        wallTop: '#0d1829',
+        wallSide: '#09111e',
+        floorBase: '#132238',
+        floorAlt: '#182b47',
+        trim: '#00b4d8',
+        portalColor: 'blue',
+        decor: 'furnace',
+        enemies: [
+          { x: 550, y: 155, maxHp: 100, speed: 80, kind: 'hell_knight', vuln: 'both', attackStyle: 'melee', phase: 0.4 },
+          { x: 710, y: 245, maxHp: 75, speed: 62, kind: 'infernal_wisp', vuln: 'both', attackStyle: 'fireball', fireInterval: 2.0, phase: 1.8 },
+          { x: 710, y: 350, maxHp: 75, speed: 62, kind: 'infernal_wisp', vuln: 'both', attackStyle: 'fireball', fireInterval: 2.3, phase: 2.9 },
+          { x: 560, y: 400, maxHp: 100, speed: 80, kind: 'hell_knight', vuln: 'both', attackStyle: 'melee', phase: 3.7 }
+        ],
+        pickups: [
+          {
+            x: 305, y: 385, kind: 'note', taken: false,
+            title: 'Nota de Vergil',
+            text: 'Cuidado con las espadas y golpes de los Hell Knights y las bolas de fuego. Usa tus dos dashes rápidos con SPACE.'
+          }
+        ],
+        portal: { x: 865, y: 270 }
+      },
+      {
+        name: 'Habitación 3: Santuario de Vergil',
+        wallTop: '#121226',
+        wallSide: '#0c0c1a',
+        floorBase: '#181933',
+        floorAlt: '#202245',
+        trim: '#4cc9f0',
+        portalColor: 'blue',
+        decor: 'altar',
+        enemies: [
+          { x: 520, y: 165, maxHp: 85, speed: 68, kind: 'shadow_stalker', vuln: 'melee', attackStyle: 'melee', phase: 0.5 },
+          { x: 540, y: 385, maxHp: 80, speed: 64, kind: 'infernal_wisp', vuln: 'both', attackStyle: 'fireball', fireInterval: 1.85, phase: 2.0 }
+        ],
+        pickups: [
+          {
+            x: 320, y: 270, kind: 'note', taken: false,
+            title: 'Postal de Cumpleaños',
+            text: 'Feliz cumpleaños, Lady. Que el filo de tu arma y el pulso de tu corazón nunca fallen.'
+          }
+        ],
+        vergilTrigger: { x: 685, y: 270, done: false },
+        portal: { x: 865, y: 270 }
+      }
+    ];
+
+    let state = 'menu';
+    let introIndex = 0;
+    let roomIndex = 0;
+    let inventoryOpen = false;
+    let activeDialog = null;
+    let animTime = 0;
+
+    const DASH_MAX_CHARGES = 2;
+    const DASH_COOLDOWN_SEC = 3.0;
+    const DASH_DURATION_SEC = 0.16;
+    const DASH_SPEED = 660;
+
+    const player = {
+      x: 130, y: 270, r: 17, speed: 235,
+      hp: 100, maxHp: 100,
+      angle: 0,
+      weaponIndex: 0,
+      lastAttack: 0,
+      reloadingUntil: 0,
+      reloadDuration: 950,
+      slashTimer: 0,
+      slashMax: 0.24,
+      slashCombo: 1,
+      invulnUntil: 0,
+      stepDist: 0,
+      walkPhase: 0,
+      dashCharges: DASH_MAX_CHARGES,
+      dashRechargeTimer: 0,
+      dashTimer: 0,
+      dashVx: 0,
+      dashVy: 0,
+      dashTrails: []
+    };
+
+    let bullets = [];
+    let fireballs = [];
+    let enemies = [];
+    let pickups = [];
+    let sparks = [];
+    let floatingTexts = [];
+    let notes = [];
+    let keys = {};
+    let mouse = { x: 480, y: 270, down: false };
+
+    const heartBox = { x: 330, y: 215, w: 300, h: 220 };
+    const soul = { x: 480, y: 325, r: 9, speed: 215, stepDist: 0 };
+    let soulBullets = [];
+    let soulTimer = 0;
+    let soulSpawnTimer = 0;
+
+    function getWeapon() {
+      return WEAPONS[player.weaponIndex];
+    }
+
+    function spawnSparks(x, y, color, count = 7) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 65 + Math.random() * 170;
+        sparks.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 0.22 + Math.random() * 0.16,
+          maxLife: 0.38,
+          color
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color = '#ffd166') {
+      floatingTexts.push({ x, y, text, color, life: 0.75 });
+    }
+
+    function damageEnemy(e, amount, sourceType) {
+      const immuneGun = e.vuln === 'gun' && sourceType === 'melee';
+      const immuneMelee = e.vuln === 'melee' && sourceType === 'gun';
+      if (immuneGun || immuneMelee) {
+        playHitSound('immune');
+        addFloatingText(e.x, e.y - 26, immuneGun ? 'INMUNE ESPADA' : 'INMUNE BALAS', '#9e93ad');
+        spawnSparks(e.x, e.y, '#9e93ad', 4);
+        return;
+      }
+      e.hp -= amount;
+      playHitSound('hit');
+      spawnSparks(e.x, e.y, '#ff758f', 8);
+    }
+
+    function showDialog(speaker, text, onClose = null) {
+      activeDialog = { onClose };
+      dialogSpeaker.textContent = speaker;
+      dialogText.textContent = text;
+      dialogBox.classList.add('active');
+    }
+
+    function closeDialog() {
+      if (!activeDialog) return;
+      const cb = activeDialog.onClose;
+      activeDialog = null;
+      dialogBox.classList.remove('active');
+      if (cb) cb();
+    }
+
+    function renderInventory() {
+      weaponsList.innerHTML = '';
+      WEAPONS.forEach((w, idx) => {
+        if (!w.unlocked) return;
+        const btn = document.createElement('button');
+        btn.className = 'weapon-btn' + (idx === player.weaponIndex ? ' equipped' : '');
+        const extra = w.type === 'gun' ? ` (${w.ammo}/${w.magSize})` : ' (Cuerpo a cuerpo)';
+        btn.textContent = (idx === player.weaponIndex ? '▶ ' : '') + w.name + extra;
+        btn.onclick = () => {
+          player.weaponIndex = idx;
+          player.reloadingUntil = 0;
+          renderInventory();
+        };
+        weaponsList.appendChild(btn);
+      });
+
+      notesList.innerHTML = '';
+      if (notes.length === 0) {
+        notesList.innerHTML = '<p style="color:#8f849c;font-size:0.85rem;">Aún no recoges notas. Pulsa [E] cerca de ellas.</p>';
+      } else {
+        notes.forEach(n => {
+          const div = document.createElement('div');
+          div.className = 'note-item';
+          div.innerHTML = `<strong>${n.title}</strong><br>${n.text}`;
+          notesList.appendChild(div);
+        });
+      }
+    }
+
+    function toggleInventory() {
+      if (state !== 'play') return;
+      inventoryOpen = !inventoryOpen;
+      invPanel.classList.toggle('active', inventoryOpen);
+      if (inventoryOpen) renderInventory();
+    }
+
+    function loadRoom(idx) {
+      roomIndex = idx;
+      const r = ROOMS[idx];
+      player.x = 120;
+      player.y = 270;
+      player.dashTimer = 0;
+      player.dashTrails = [];
+      bullets = [];
+      fireballs = [];
+      sparks = [];
+      floatingTexts = [];
+      enemies = r.enemies.map(createEnemy);
+      pickups = r.pickups.map(p => ({ ...p }));
+    }
+
+    function startIntro() {
+      getAudioCtx();
+      menuOverlay.classList.remove('active');
+      endOverlay.classList.remove('active');
+      state = 'intro';
+      introIndex = 0;
+      notes = [];
+      player.hp = player.maxHp;
+      player.weaponIndex = 0;
+      player.reloadingUntil = 0;
+      player.dashCharges = DASH_MAX_CHARGES;
+      player.dashRechargeTimer = 0;
+      player.dashTimer = 0;
+      WEAPONS.forEach(w => {
+        if (w.id === 'shotgun') w.unlocked = false;
+        if (w.type === 'gun') w.ammo = w.magSize;
+      });
+      ROOMS[2].vergilTrigger.done = false;
+      const slide = INTRO_SLIDES[0];
+      showDialog(slide.speaker, slide.text, advanceIntro);
+    }
+
+    function advanceIntro() {
+      introIndex++;
+      if (introIndex < INTRO_SLIDES.length) {
+        const slide = INTRO_SLIDES[introIndex];
+        showDialog(slide.speaker, slide.text, advanceIntro);
+      } else {
+        state = 'play';
+        loadRoom(0);
+      }
+    }
+
+    function startUndertaleFight() {
+      state = 'undertale';
+      soul.x = heartBox.x + heartBox.w / 2;
+      soul.y = heartBox.y + heartBox.h / 2;
+      soulBullets = [];
+      soulTimer = 9.0;
+      soulSpawnTimer = 0;
+    }
+
+    function triggerDash() {
+      if (state !== 'play' || inventoryOpen || activeDialog) return;
+      if (player.dashCharges <= 0 || player.dashTimer > 0) return;
+
+      let dx = 0, dy = 0;
+      if (keys['w'] || keys['arrowup']) dy -= 1;
+      if (keys['s'] || keys['arrowdown']) dy += 1;
+      if (keys['a'] || keys['arrowleft']) dx -= 1;
+      if (keys['d'] || keys['arrowright']) dx += 1;
+
+      if (dx === 0 && dy === 0) {
+        dx = Math.cos(player.angle);
+        dy = Math.sin(player.angle);
+      } else {
+        const len = Math.hypot(dx, dy);
+        dx /= len;
+        dy /= len;
+      }
+
+      player.dashCharges--;
+      if (player.dashRechargeTimer <= 0) {
+        player.dashRechargeTimer = DASH_COOLDOWN_SEC;
+      }
+      player.dashTimer = DASH_DURATION_SEC;
+      player.dashVx = dx * DASH_SPEED;
+      player.dashVy = dy * DASH_SPEED;
+      player.invulnUntil = Math.max(player.invulnUntil, performance.now() + 220);
+      playDashSound();
+      spawnSparks(player.x, player.y, '#4cc9f0', 8);
+    }
+
+    function performAttack() {
+      if (state !== 'play' || inventoryOpen || activeDialog) return;
+      const now = performance.now();
+      const w = getWeapon();
+      if (now < player.reloadingUntil) return;
+      if (now - player.lastAttack < w.cooldownMs) return;
+
+      if (w.type === 'melee') {
+        player.lastAttack = now;
+        player.slashMax = 0.24;
+        player.slashTimer = player.slashMax;
+        player.slashCombo *= -1;
+        playHitSound('melee');
+        spawnSparks(
+          player.x + Math.cos(player.angle) * 38,
+          player.y + Math.sin(player.angle) * 38,
+          '#ff4d5a',
+          9
+        );
+        enemies.forEach(e => {
+          const dist = Math.hypot(e.x - player.x, e.y - player.y);
+          const ang = Math.atan2(e.y - player.y, e.x - player.x);
+          const diff = Math.abs(Math.atan2(Math.sin(ang - player.angle), Math.cos(ang - player.angle)));
+          if (dist <= w.range + 24 && diff < 1.25) {
+            damageEnemy(e, w.damage, 'melee');
+          }
+        });
+        enemies = enemies.filter(e => e.hp > 0);
+        return;
+      }
+
+      if (w.ammo <= 0) {
+        startReload();
+        return;
+      }
+      w.ammo--;
+      player.lastAttack = now;
+      playHitSound(w.id === 'shotgun' ? 'shotgun' : 'pistol');
+      const pellets = w.pellets || 1;
+      for (let i = 0; i < pellets; i++) {
+        const spread = pellets > 1 ? (i - (pellets - 1) / 2) * 0.15 : (Math.random() - 0.5) * 0.04;
+        const a = player.angle + spread;
+        const mx = player.x + Math.cos(a) * 24;
+        const my = player.y + Math.sin(a) * 24;
+        bullets.push({
+          x: mx,
+          y: my,
+          vx: Math.cos(a) * w.bulletSpeed,
+          vy: Math.sin(a) * w.bulletSpeed,
+          damage: w.damage,
+          color: w.color,
+          kind: w.id
+        });
+      }
+      spawnSparks(
+        player.x + Math.cos(player.angle) * 26,
+        player.y + Math.sin(player.angle) * 26,
+        w.color,
+        4
+      );
+      if (w.ammo === 0) {
+        startReload();
+      }
+    }
+
+    function startReload() {
+      const w = getWeapon();
+      if (w.type !== 'gun' || w.ammo === w.magSize) return;
+      const now = performance.now();
+      if (now < player.reloadingUntil) return;
+      player.reloadDuration = w.reloadMs;
+      player.reloadingUntil = now + w.reloadMs;
+      playReloadSound();
+      setTimeout(() => {
+        w.ammo = w.magSize;
+      }, w.reloadMs);
+    }
+
+    function interact() {
+      if (activeDialog) {
+        closeDialog();
+        return;
+      }
+      if (state !== 'play' || inventoryOpen) return;
+
+      for (const p of pickups) {
+        if (!p.taken && Math.hypot(p.x - player.x, p.y - player.y) < 58) {
+          p.taken = true;
+          playHitSound('hit');
+          if (p.kind === 'note') {
+            notes.push({ title: p.title, text: p.text });
+            showDialog(p.title, p.text);
+          } else if (p.kind === 'weapon') {
+            const w = WEAPONS.find(x => x.id === p.weaponId);
+            if (w) w.unlocked = true;
+            notes.push({ title: p.title, text: p.text });
+            showDialog('¡Objeto obtenido!', p.text);
+          }
+          return;
+        }
+      }
+
+      const r = ROOMS[roomIndex];
+      if (r.vergilTrigger && !r.vergilTrigger.done && Math.hypot(r.vergilTrigger.x - player.x, r.vergilTrigger.y - player.y) < 95) {
+        r.vergilTrigger.done = true;
+        showDialog('Vergil', 'Feliz cumpleaños. Veamos si tu corazón negro aguanta el compás.', startUndertaleFight);
+        return;
+      }
+
+      if (r.portal && Math.hypot(r.portal.x - player.x, r.portal.y - player.y) < 68) {
+        if (enemies.length > 0) {
+          showDialog('Portal sellado', 'Derrota primero a los demonios de esta habitación.');
+          return;
+        }
+        if (r.vergilTrigger && !r.vergilTrigger.done) {
+          showDialog('Vergil', 'Antes de irte, acércate y acepta el duelo.');
+          return;
+        }
+        if (roomIndex + 1 < ROOMS.length) {
+          loadRoom(roomIndex + 1);
+        } else {
+          finishGame(true);
+        }
+      }
+    }
+
+    function finishGame(victory) {
+      state = 'end';
+      endOverlay.classList.add('active');
+      document.getElementById('end-title').textContent = victory ? '¡FELIZ CUMPLEAÑOS!' : 'DERROTADA';
+      document.getElementById('end-subtitle').textContent = victory
+        ? 'Superaste el infierno con Lady, Dante y Vergil y tu corazón negro intacto.'
+        : 'Los ataques del infierno te alcanzaron. Inténtalo de nuevo.';
+    }
+
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerDash();
+        return;
+      }
+      keys[k] = true;
+      if (k === 'e') interact();
+      if (k === 'r' && state === 'play' && !inventoryOpen) startReload();
+      if (k === 't') toggleInventory();
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    canvas.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      mouse.y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    });
+    canvas.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      if (activeDialog) {
+        closeDialog();
+        return;
+      }
+      mouse.down = true;
+      performAttack();
+    });
+    window.addEventListener('mouseup', () => { mouse.down = false; });
+
+    document.getElementById('btn-start').onclick = startIntro;
+    document.getElementById('btn-close-inv').onclick = toggleInventory;
+    document.getElementById('btn-restart').onclick = startIntro;
+
+    function update(dt) {
+      animTime += dt;
+
+      sparks.forEach(s => {
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.life -= dt;
+      });
+      sparks = sparks.filter(s => s.life > 0);
+
+      floatingTexts.forEach(ft => {
+        ft.y -= 28 * dt;
+        ft.life -= dt;
+      });
+      floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+      player.dashTrails.forEach(tr => { tr.alpha -= dt * 3.8; });
+      player.dashTrails = player.dashTrails.filter(tr => tr.alpha > 0);
+
+      if (state === 'play' && !inventoryOpen && !activeDialog) {
+        if (player.dashCharges < DASH_MAX_CHARGES) {
+          player.dashRechargeTimer -= dt;
+          if (player.dashRechargeTimer <= 0) {
+            player.dashCharges = DASH_MAX_CHARGES;
+            player.dashRechargeTimer = 0;
+          }
+        }
+
+        if (player.dashTimer > 0) {
+          player.dashTimer = Math.max(0, player.dashTimer - dt);
+          player.x = Math.max(66, Math.min(894, player.x + player.dashVx * dt));
+          player.y = Math.max(88, Math.min(464, player.y + player.dashVy * dt));
+          player.dashTrails.push({ x: player.x, y: player.y, angle: player.angle, alpha: 0.65 });
+        } else {
+          let dx = 0, dy = 0;
+          if (keys['w'] || keys['arrowup']) dy -= 1;
+          if (keys['s'] || keys['arrowdown']) dy += 1;
+          if (keys['a'] || keys['arrowleft']) dx -= 1;
+          if (keys['d'] || keys['arrowright']) dx += 1;
+          if (dx || dy) {
+            const len = Math.hypot(dx, dy);
+            const step = player.speed * dt;
+            player.x = Math.max(66, Math.min(894, player.x + (dx / len) * step));
+            player.y = Math.max(88, Math.min(464, player.y + (dy / len) * step));
+            player.walkPhase += dt * 11;
+            player.stepDist += step;
+            if (player.stepDist >= 56) {
+              player.stepDist = 0;
+              playStepSound();
+            }
+          } else {
+            player.walkPhase = 0;
+          }
+        }
+
+        player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+        if (mouse.down && getWeapon().type === 'gun') performAttack();
+        if (player.slashTimer > 0) player.slashTimer = Math.max(0, player.slashTimer - dt);
+
+        bullets.forEach(b => {
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          enemies.forEach(e => {
+            const hitR = e.kind === 'hell_knight' || e.kind === 'dante_boss' ? 24 : 19;
+            if (Math.hypot(e.x - b.x, e.y - b.y) < hitR) {
+              damageEnemy(e, b.damage, 'gun');
+              b.dead = true;
+            }
+          });
+        });
+        bullets = bullets.filter(b => !b.dead && b.x > 54 && b.x < 906 && b.y > 76 && b.y < 474);
+
+        const now = performance.now();
+        fireballs.forEach(fb => {
+          fb.x += fb.vx * dt;
+          fb.y += fb.vy * dt;
+          if (Math.hypot(player.x - fb.x, player.y - fb.y) < 20) {
+            fb.dead = true;
+            if (now > player.invulnUntil) {
+              player.hp -= fb.damage;
+              player.invulnUntil = now + 550;
+              playHitSound('damage');
+              spawnSparks(player.x, player.y, '#ff7b00', 10);
+              if (player.hp <= 0) finishGame(false);
+            }
+          }
+        });
+        fireballs = fireballs.filter(fb => !fb.dead && fb.x > 46 && fb.x < 914 && fb.y > 70 && fb.y < 480);
+
+        enemies.forEach(e => {
+          e.phase += dt * 4.5;
+          if (e.swingTimer > 0) e.swingTimer = Math.max(0, e.swingTimer - dt);
+          if (e.swingCooldown > 0) e.swingCooldown = Math.max(0, e.swingCooldown - dt);
+
+          const distToPlayer = Math.hypot(player.x - e.x, player.y - e.y);
+          const aimAngle = Math.atan2(player.y - e.y, player.x - e.x);
+
+          if (e.kind === 'dante_boss' || e.kind === 'heavy_brute') return;
+
+          if (e.attackStyle === 'fireball') {
+            const desiredDist = 250;
+            let radial = 0;
+            if (distToPlayer > desiredDist + 35) radial = 1;
+            else if (distToPlayer < desiredDist - 35) radial = -0.65;
+            const strafe = Math.sin(e.phase * 0.8) * 0.7;
+            const vx = (Math.cos(aimAngle) * radial - Math.sin(aimAngle) * strafe) * e.speed;
+            const vy = (Math.sin(aimAngle) * radial + Math.cos(aimAngle) * strafe) * e.speed;
+            e.x = Math.max(76, Math.min(884, e.x + vx * dt));
+            e.y = Math.max(96, Math.min(454, e.y + vy * dt));
+
+            e.fireCooldown -= dt;
+            if (e.fireCooldown <= 0 && distToPlayer < 560) {
+              e.fireCooldown = e.fireInterval || 2.1;
+              const spd = 250;
+              fireballs.push({
+                x: e.x + Math.cos(aimAngle) * 16,
+                y: e.y + Math.sin(aimAngle) * 16,
+                vx: Math.cos(aimAngle) * spd,
+                vy: Math.sin(aimAngle) * spd,
+                damage: 14
+              });
+              spawnSparks(e.x, e.y, '#ff9e00', 5);
+            }
+          } else {
+            let moveSpd = e.speed;
+            if (e.kind === 'shadow_stalker') {
+              const pulse = Math.sin(e.phase * 0.7);
+              moveSpd = pulse > 0.45 ? e.speed * 1.65 : e.speed * 0.7;
+            }
+            const reach = e.kind === 'hell_knight' ? 44 : 36;
+            if (distToPlayer > reach - 4) {
+              e.x += Math.cos(aimAngle) * moveSpd * dt;
+              e.y += Math.sin(aimAngle) * moveSpd * dt;
+            }
+            if (distToPlayer <= reach + 10 && e.swingCooldown <= 0) {
+              e.swingTimer = e.swingMax;
+              e.swingCooldown = 1.0;
+              e.swingDir *= -1;
+              if (now > player.invulnUntil) {
+                player.hp -= e.kind === 'hell_knight' ? 16 : 12;
+                player.invulnUntil = now + 600;
+                playHitSound('damage');
+                spawnSparks(player.x, player.y, '#ff4d5a', 10);
+                if (player.hp <= 0) finishGame(false);
+              }
+            }
+          }
+        });
+
+        enemies = enemies.filter(e => e.hp > 0);
+      } else if (state === 'undertale') {
+        let dx = 0, dy = 0;
+        if (keys['w'] || keys['arrowup']) dy -= 1;
+        if (keys['s'] || keys['arrowdown']) dy += 1;
+        if (keys['a'] || keys['arrowleft']) dx -= 1;
+        if (keys['d'] || keys['arrowright']) dx += 1;
+        if (dx || dy) {
+          const len = Math.hypot(dx, dy);
+          const step = soul.speed * dt;
+          soul.x = Math.max(heartBox.x + 15, Math.min(heartBox.x + heartBox.w - 15, soul.x + (dx / len) * step));
+          soul.y = Math.max(heartBox.y + 15, Math.min(heartBox.y + heartBox.h - 15, soul.y + (dy / len) * step));
+          soul.stepDist += step;
+          if (soul.stepDist >= 62) {
+            soul.stepDist = 0;
+            playStepSound();
+          }
+        }
+
+        soulTimer -= dt;
+        soulSpawnTimer -= dt;
+        if (soulSpawnTimer <= 0) {
+          soulSpawnTimer = 0.28;
+          const fromTop = Math.random() < 0.55;
+          if (fromTop) {
+            soulBullets.push({
+              x: heartBox.x + 16 + Math.random() * (heartBox.w - 32),
+              y: heartBox.y + 8,
+              vx: (Math.random() - 0.5) * 45,
+              vy: 155 + Math.random() * 55
+            });
+          } else {
+            soulBullets.push({
+              x: heartBox.x + 8,
+              y: heartBox.y + 18 + Math.random() * (heartBox.h - 36),
+              vx: 165 + Math.random() * 45,
+              vy: 0
+            });
+          }
+        }
+
+        const now = performance.now();
+        soulBullets.forEach(b => {
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (Math.hypot(soul.x - b.x, soul.y - b.y) < 13 && now > player.invulnUntil) {
+            player.hp -= 10;
+            player.invulnUntil = now + 550;
+            b.dead = true;
+            playHitSound('damage');
+            if (player.hp <= 0) finishGame(false);
+          }
+        });
+        soulBullets = soulBullets.filter(b =>
+          !b.dead &&
+          b.x >= heartBox.x && b.x <= heartBox.x + heartBox.w &&
+          b.y >= heartBox.y && b.y <= heartBox.y + heartBox.h
+        );
+
+        if (soulTimer <= 0) {
+          state = 'play';
+          showDialog('Vergil', 'Nada mal. El portal final está abierto. Disfruta tu cumpleaños.');
+        }
+      }
+    }
+
+    function drawLadyDetailed(x, y, angle, walkPhase, weaponId, slashTimer, slashMax, slashCombo, reloadProgress, dashing) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 16, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const isSlashing = slashTimer > 0 && weaponId === 'blade';
+      const slashNorm = isSlashing ? 1 - (slashTimer / slashMax) : 0;
+
+      if (isSlashing) {
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.scale(1, slashCombo);
+        const startA = -1.25;
+        const endA = -1.25 + slashNorm * 2.5;
+        ctx.strokeStyle = '#ff4d5a';
+        ctx.lineWidth = 7;
+        ctx.shadowColor = '#ff2a4b';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(4, 0, 62, startA, endA);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fff0f3';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(4, 0, 52, Math.max(startA, endA - 0.8), endA);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const reloadTilt = reloadProgress > 0 ? Math.sin(reloadProgress * Math.PI) * -0.28 : 0;
+      ctx.rotate(angle + reloadTilt);
+      if (dashing) ctx.scale(1.15, 0.88);
+
+      const swing = Math.sin(walkPhase) * 4;
+
+      ctx.fillStyle = '#181520';
+      ctx.fillRect(-10 + swing * 0.4, -9, 10, 7);
+      ctx.fillRect(-10 - swing * 0.4, 2, 10, 7);
+      ctx.fillStyle = '#3a3347';
+      ctx.fillRect(-4 + swing * 0.4, -8, 4, 5);
+      ctx.fillRect(-4 - swing * 0.4, 3, 4, 5);
+
+      ctx.fillStyle = '#f2f4f8';
+      ctx.beginPath();
+      ctx.roundRect(-12, -14, 22, 28, 5);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#9aa3b5';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-7, -17, 13, 6, 3);
+      ctx.roundRect(-7, 11, 13, 6, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#1f1b29';
+      ctx.fillRect(-3, -12, 5, 24);
+      ctx.fillStyle = '#c99738';
+      ctx.fillRect(-9, -13, 3, 26);
+
+      ctx.fillStyle = '#f3cbb0';
+      ctx.beginPath();
+      ctx.arc(1, 0, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#13111a';
+      ctx.beginPath();
+      ctx.arc(-0.5, 0, 10.2, Math.PI * 0.55, Math.PI * 1.45);
+      ctx.lineTo(6, -9);
+      ctx.lineTo(4, -4);
+      ctx.lineTo(4, 4);
+      ctx.lineTo(6, 9);
+      ctx.closePath();
+      ctx.fill();
+
+      const reloadOffset = reloadProgress > 0 ? -Math.sin(reloadProgress * Math.PI * 2) * 5 : 0;
+
+      if (weaponId === 'pistols') {
+        ctx.fillStyle = '#ced4da';
+        ctx.fillRect(9 + reloadOffset, -11, 15, 4);
+        ctx.fillRect(9 + reloadOffset, 7, 15, 4);
+        ctx.fillStyle = '#2b2636';
+        ctx.fillRect(8 + reloadOffset, -11, 4, 4);
+        ctx.fillRect(8 + reloadOffset, 7, 4, 4);
+        if (reloadProgress > 0) {
+          ctx.fillStyle = '#ffbe0b';
+          ctx.fillRect(12, -2 + (1 - reloadProgress) * 10, 4, 4);
+        }
+      } else if (weaponId === 'shotgun') {
+        ctx.fillStyle = '#343a40';
+        ctx.fillRect(8 + reloadOffset, -4, 21, 8);
+        ctx.fillStyle = '#adb5bd';
+        ctx.fillRect(16 + reloadOffset, -3, 14, 2);
+        ctx.fillRect(16 + reloadOffset, 1, 14, 2);
+        ctx.fillStyle = '#ffbe0b';
+        ctx.fillRect(11 + reloadOffset, -5, 6, 10);
+      } else if (weaponId === 'blade') {
+        ctx.save();
+        if (isSlashing) {
+          const swingAngle = (-1.15 + slashNorm * 2.3) * slashCombo;
+          ctx.translate(4, 6 * slashCombo);
+          ctx.rotate(swingAngle);
+        } else {
+          ctx.translate(6, 6);
+          ctx.rotate(0.25);
+        }
+        ctx.fillStyle = '#495057';
+        ctx.fillRect(0, -2, 7, 4);
+        ctx.fillStyle = '#d62839';
+        ctx.fillRect(6, -7, 4, 14);
+        ctx.fillStyle = '#e9ecef';
+        ctx.beginPath();
+        ctx.moveTo(10, -4);
+        ctx.lineTo(31, 0);
+        ctx.lineTo(10, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ff4d5a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(11, 0);
+        ctx.lineTo(27, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      if (reloadProgress > 0) {
+        ctx.save();
+        ctx.translate(x, y - 28);
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffbe0b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, -Math.PI / 2, -Math.PI / 2 + reloadProgress * Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawEnemyMeleeSwing(e, sNorm, toPlayer) {
+      ctx.save();
+      ctx.rotate(toPlayer);
+      ctx.scale(1, e.swingDir || 1);
+
+      const startA = -1.2;
+      const endA = -1.2 + sNorm * 2.4;
+      const arcRadius = e.kind === 'hell_knight' ? 42 : 34;
+      const bladeColor = e.kind === 'shadow_stalker' ? '#c77dff' : (e.kind === 'hell_knight' ? '#ff9e00' : '#ff4d5a');
+
+      ctx.strokeStyle = bladeColor;
+      ctx.lineWidth = e.kind === 'hell_knight' ? 6 : 4.5;
+      ctx.beginPath();
+      ctx.arc(4, 0, arcRadius, startA, endA);
+      ctx.stroke();
+
+      const bladeAngle = -1.15 + sNorm * 2.3;
+      ctx.save();
+      ctx.translate(8, 5);
+      ctx.rotate(bladeAngle);
+
+      if (e.kind === 'hell_knight') {
+        ctx.fillStyle = '#495057';
+        ctx.fillRect(0, -2.5, 6, 5);
+        ctx.fillStyle = '#ffbe0b';
+        ctx.fillRect(5, -7, 4, 14);
+        ctx.fillStyle = '#f8f9fa';
+        ctx.beginPath();
+        ctx.moveTo(9, -5);
+        ctx.lineTo(34, 0);
+        ctx.lineTo(9, 5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (e.kind === 'shadow_stalker') {
+        ctx.fillStyle = '#3c096c';
+        ctx.fillRect(0, -2, 5, 4);
+        ctx.fillStyle = '#e0aaff';
+        ctx.beginPath();
+        ctx.moveTo(5, -3.5);
+        ctx.lineTo(28, 0);
+        ctx.lineTo(5, 3.5);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#ff758f';
+        ctx.beginPath();
+        ctx.moveTo(4, -3);
+        ctx.lineTo(22, 0);
+        ctx.lineTo(4, 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function drawDemonEnemy(e) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, e.kind === 'hell_knight' ? 18 : 13, e.kind === 'hell_knight' ? 20 : 14, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const isSwinging = e.swingTimer > 0 && e.attackStyle === 'melee';
+      const sNorm = isSwinging ? 1 - (e.swingTimer / e.swingMax) : 0;
+      const toPlayer = Math.atan2(player.y - e.y, player.x - e.x);
+
+      if (isSwinging) {
+        drawEnemyMeleeSwing(e, sNorm, toPlayer);
+      }
+
+      if (e.kind === 'hell_knight') {
+        const lungeX = isSwinging ? Math.sin(sNorm * Math.PI) * 9 : 0;
+        ctx.save();
+        ctx.rotate(toPlayer);
+        ctx.translate(lungeX, 0);
+        ctx.fillStyle = '#3d121d';
+        ctx.beginPath();
+        ctx.roundRect(-16, -16, 32, 32, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#e63946';
+        ctx.beginPath();
+        ctx.moveTo(-14, -14); ctx.lineTo(-24, -22); ctx.lineTo(-8, -16);
+        ctx.moveTo(-14, 14); ctx.lineTo(-24, 22); ctx.lineTo(-8, 16);
+        ctx.fill();
+
+        ctx.fillStyle = '#5c1627';
+        ctx.beginPath();
+        ctx.arc(2, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffbe0b';
+        ctx.fillRect(6, -5, 4, 3);
+        ctx.fillRect(6, 2, 4, 3);
+
+        if (!isSwinging) {
+          ctx.fillStyle = '#adb5bd';
+          ctx.fillRect(10, 8, 22, 4);
+          ctx.fillStyle = '#ffbe0b';
+          ctx.fillRect(9, 5, 3, 10);
+        }
+        ctx.restore();
+      } else if (e.kind === 'shadow_stalker') {
+        const lunge = Math.sin(e.phase * 0.7) > 0.45 ? 1.15 : 1.0;
+        ctx.scale(lunge, lunge);
+        ctx.fillStyle = '#241436';
+        ctx.beginPath();
+        ctx.moveTo(0, -17);
+        ctx.lineTo(17, 13);
+        ctx.lineTo(-17, 13);
+        ctx.closePath();
+        ctx.fill();
+
+        if (!isSwinging) {
+          ctx.strokeStyle = '#c77dff';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(10, 3); ctx.lineTo(24, -2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#f1faee';
+        ctx.beginPath();
+        ctx.arc(0, -2, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#7209b7';
+        ctx.fillRect(-4, -3, 3, 3);
+        ctx.fillRect(1, -3, 3, 3);
+      } else if (e.kind === 'infernal_wisp') {
+        const hover = Math.sin(e.phase * 1.8) * 4;
+        ctx.translate(0, hover);
+        ctx.strokeStyle = '#ff7b00';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, e.phase, e.phase + Math.PI * 1.3);
+        ctx.stroke();
+
+        ctx.fillStyle = '#d62828';
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffbe0b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const bob = Math.sin(e.phase) * 2.5;
+        ctx.fillStyle = '#9b1d2c';
+        ctx.beginPath();
+        ctx.arc(0, bob, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ff8fa3';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-7, -9 + bob); ctx.lineTo(-13, -19 + bob);
+        ctx.moveTo(7, -9 + bob); ctx.lineTo(13, -19 + bob);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(-6, -2 + bob, 4, 3);
+        ctx.fillRect(2, -2 + bob, 4, 3);
+      }
+
+      const bw = e.kind === 'hell_knight' ? 42 : 34;
+      ctx.fillStyle = '#110d16';
+      ctx.fillRect(-bw / 2, -35, bw, 5);
+      ctx.fillStyle = '#ff4d5a';
+      ctx.fillRect(-bw / 2, -35, bw * Math.max(0, e.hp / e.maxHp), 5);
+
+      ctx.restore();
+    }
+
+    function drawSwirlPortal(x, y, open, colorTheme, t) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      const isPurple = colorTheme === 'purple';
+      const outerCol = open ? (isPurple ? '#9d4edd' : '#00b4d8') : '#3b2d4a';
+      const midCol = open ? (isPurple ? '#c77dff' : '#48cae4') : '#292033';
+      const coreCol = open ? (isPurple ? '#f3d5ff' : '#caf0f8') : '#1c1624';
+
+      const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 44);
+      grad.addColorStop(0, coreCol);
+      grad.addColorStop(0.55, outerCol);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = open ? 0.55 : 0.2;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      for (let i = 0; i < 3; i++) {
+        const phase = ((t * 1.4 + i * 0.33) % 1);
+        const radius = 10 + phase * 24;
+        ctx.strokeStyle = i % 2 === 0 ? midCol : outerCol;
+        ctx.lineWidth = open ? 2.6 : 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, t * 2 + i, t * 2 + i + Math.PI * 1.45);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = coreCol;
+      ctx.beginPath();
+      ctx.arc(0, 0, open ? 9 : 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawDetailedRoom(r, t) {
+      ctx.fillStyle = r.wallTop;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = r.wallSide;
+      ctx.fillRect(40, 24, 880, 42);
+      ctx.fillStyle = r.trim;
+      ctx.fillRect(40, 64, 880, 3);
+
+      const tile = 44;
+      for (let gx = 40; gx < 920; gx += tile) {
+        for (let gy = 67; gy < 484; gy += tile) {
+          const w = Math.min(tile, 920 - gx);
+          const h = Math.min(tile, 484 - gy);
+          const idx = (Math.floor(gx / tile) + Math.floor(gy / tile)) % 2;
+          ctx.fillStyle = idx === 0 ? r.floorBase : r.floorAlt;
+          ctx.fillRect(gx, gy, w, h);
+          ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(gx, gy, w, h);
+        }
+      }
+
+      if (r.decor === 'pillars') {
+        [[360, 140], [360, 405], [560, 140], [560, 405]].forEach(([px, py]) => {
+          ctx.fillStyle = '#2d2240';
+          ctx.fillRect(px - 12, py - 12, 24, 24);
+          ctx.strokeStyle = '#7b2cbf';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(px - 12, py - 12, 24, 24);
+        });
+      } else if (r.decor === 'furnace') {
+        [330, 620].forEach((fx, idx) => {
+          ctx.fillStyle = '#1b2e47';
+          ctx.fillRect(fx - 18, 105, 36, 16);
+          ctx.fillStyle = idx === 0 ? '#00b4d8' : '#ffbe0b';
+          ctx.fillRect(fx - 10, 109, 20, 8);
+        });
+      } else if (r.decor === 'altar') {
+        ctx.strokeStyle = 'rgba(76, 201, 240, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(685, 270, 68, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = r.trim;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(40, 67, 880, 417);
+
+      [180, 480, 780].forEach((tx, idx) => {
+        const flicker = Math.sin(t * 9 + idx * 2) * 2;
+        ctx.fillStyle = '#3d354b';
+        ctx.fillRect(tx - 5, 36, 10, 18);
+        ctx.fillStyle = r.trim;
+        ctx.beginPath();
+        ctx.arc(tx, 34, 6 + flicker * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawIntroScene(slide, t) {
+      ctx.fillStyle = '#0c0814';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const img = loadedImages[slide.imgKey];
+      if (img) {
+        ctx.drawImage(img, 170, 28, 620, 340);
+        return;
+      }
+
+      ctx.save();
+      ctx.translate(210, 36);
+      ctx.fillStyle = '#161121';
+      ctx.fillRect(0, 0, 540, 326);
+      ctx.strokeStyle = '#ff4d5a';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(0, 0, 540, 326);
+
+      if (slide.scene === 'bed') {
+        ctx.fillStyle = '#2b2138';
+        ctx.fillRect(90, 155, 220, 95);
+        ctx.fillStyle = '#5c4b73';
+        ctx.fillRect(102, 165, 65, 36);
+        ctx.fillStyle = '#f2f4f8';
+        ctx.fillRect(175, 165, 125, 74);
+        drawLadyDetailed(245, 150 + Math.sin(t * 3) * 3, -0.3, 0, 'pistols', 0, 0.24, 1, 0, false);
+      } else if (slide.scene === 'dante') {
+        drawLadyDetailed(175, 185, 0, 0, 'pistols', 0, 0.24, 1, 0, false);
+        ctx.save();
+        ctx.translate(365, 185);
+        ctx.fillStyle = '#9e1b24';
+        ctx.beginPath();
+        ctx.roundRect(-16, -18, 32, 36, 6);
+        ctx.fill();
+        ctx.fillStyle = '#e5e5e5';
+        ctx.beginPath();
+        ctx.arc(0, -3, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        drawLadyDetailed(165, 185, 0, 0, 'pistols', 0, 0.24, 1, 0, false);
+        drawSwirlPortal(395, 185, true, 'purple', t);
+        drawSwirlPortal(395, 185, true, 'blue', t + 1.2);
+      }
+      ctx.restore();
+    }
+
+    function drawBlackHeart(cx, cy, size) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = '#07060a';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.65);
+      ctx.bezierCurveTo(-size * 1.1, size * 0.05, -size * 1.1, -size * 0.85, 0, -size * 0.25);
+      ctx.bezierCurveTo(size * 1.1, -size * 0.85, size * 1.1, size * 0.05, 0, size * 0.65);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawRival(x, y) {
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = '#1d4ed8'; ctx.beginPath(); ctx.roundRect(-15, -18, 30, 36, 5); ctx.fill();
+      ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(0, -3, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.restore(); ctx.fillStyle = '#e2e8f0'; ctx.font = '12px Courier New';
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (state === 'intro') {
+        const slide = INTRO_SLIDES[introIndex] || INTRO_SLIDES[0];
+        drawIntroScene(slide, animTime);
+        return;
+      }
+
+      if (state === 'undertale') {
+        ctx.fillStyle = '#050408';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (loadedImages.vergil) {
+          ctx.drawImage(loadedImages.vergil, 420, 45, 120, 140);
+        } else {
+          ctx.fillStyle = '#2563eb';
+          ctx.fillRect(452, 65, 56, 86);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.arc(480, 52, 13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#f4eff8';
+        ctx.font = 'bold 16px Courier New';
+        ctx.textAlign = 'center';
+        ctx.fillText(`DUELO DE VERGIL — Esquiva con tu corazón negro (${Math.ceil(soulTimer)}s)`, 480, 195);
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = '#161221';
+        ctx.fillRect(heartBox.x, heartBox.y, heartBox.w, heartBox.h);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(heartBox.x, heartBox.y, heartBox.w, heartBox.h);
+
+        soulBullets.forEach(b => {
+          ctx.fillStyle = '#4cc9f0';
+          ctx.fillRect(b.x - 5, b.y - 5, 10, 10);
+        });
+
+        drawBlackHeart(soul.x, soul.y, 12);
+
+        ctx.fillStyle = '#ff4d5a';
+        ctx.fillRect(330, 462, Math.max(0, (player.hp / player.maxHp) * 300), 18);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(330, 462, 300, 18);
+        return;
+      }
+
+      const r = ROOMS[roomIndex];
+      drawDetailedRoom(r, animTime);
+
+      if (r.portal) {
+        const open = enemies.length === 0 && (!r.vergilTrigger || r.vergilTrigger.done) && (!r.danteTrigger || r.danteTrigger.done);
+        drawSwirlPortal(r.portal.x, r.portal.y, open, r.portalColor, animTime);
+        ctx.fillStyle = '#f4eff8';
+        ctx.font = '12px Courier New';
+        ctx.fillText(open ? '[E] Portal' : 'Sellado', r.portal.x - 28, r.portal.y - 44);
+      }
+
+      if (r.vergilTrigger && !r.vergilTrigger.done) {
+        drawRival(r.vergilTrigger.x, r.vergilTrigger.y);
+        ctx.fillText('[E] Vergil', r.vergilTrigger.x - 28, r.vergilTrigger.y - 30);
+      }
+
+      pickups.forEach(p => {
+        if (p.taken) return;
+        ctx.fillStyle = p.kind === 'weapon' ? '#ffbe0b' : '#f8f9fa';
+        ctx.fillRect(p.x - 10, p.y - 10, 20, 20);
+        ctx.strokeStyle = '#1b1324';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x - 10, p.y - 10, 20, 20);
+        ctx.fillStyle = '#f4eff8';
+        ctx.font = '12px Courier New';
+        ctx.fillText(`[E] ${p.title}`, p.x - 36, p.y - 16);
+      });
+
+      enemies.forEach(e => drawDemonEnemy(e));
+
+      bullets.forEach(b => {
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x - 4, b.y - 4, 8, 8);
+      });
+
+      fireballs.forEach(fb => {
+        ctx.save();
+        ctx.translate(fb.x, fb.y);
+        ctx.fillStyle = '#ff6d00';
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      player.dashTrails.forEach(tr => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, tr.alpha * 0.45);
+        ctx.fillStyle = '#4cc9f0';
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      sparks.forEach(s => {
+        ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+        ctx.fillStyle = s.color;
+        ctx.fillRect(s.x - 3, s.y - 3, 6, 6);
+      });
+      ctx.globalAlpha = 1;
+
+      const now = performance.now();
+      const reloadProgress = now < player.reloadingUntil
+        ? 1 - ((player.reloadingUntil - now) / player.reloadDuration)
+        : 0;
+
+      drawLadyDetailed(
+        player.x,
+        player.y,
+        player.angle,
+        player.walkPhase,
+        getWeapon().id,
+        player.slashTimer,
+        player.slashMax,
+        player.slashCombo,
+        reloadProgress,
+        player.dashTimer > 0
+      );
+
+      floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / 0.75);
+        ctx.fillStyle = ft.color;
+        ctx.font = 'bold 11px Courier New';
+        ctx.fillText(ft.text, ft.x - 32, ft.y);
+        ctx.restore();
+      });
+
+      const w = getWeapon();
+      ctx.fillStyle = '#f4eff8';
+      ctx.font = 'bold 13px Courier New';
+      ctx.fillText(r.name, 48, 46);
+      ctx.fillText(`HP: ${player.hp}/${player.maxHp}`, 375, 46);
+      const dashTxt = player.dashCharges > 0
+        ? `Dash [SPACE]: ${player.dashCharges}/2`
+        : `Dash: ${player.dashRechargeTimer.toFixed(1)}s`;
+      ctx.fillText(dashTxt, 485, 46);
+      const ammoTxt = w.type === 'gun'
+        ? (reloadProgress > 0 ? 'Recargando...' : `${w.ammo}/${w.magSize}`)
+        : 'Cuerpo';
+      ctx.fillText(`${w.name.split(' ')[0]} [${ammoTxt}]`, 695, 46);
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+
+<script>
+// ===== v6: ambiente, cámaras, cofres, especial [Q], habilidades y duelo final =====
+WEAPONS.push(
+  {id:'scythe',name:'Guadaña de Cumpleaños',type:'melee',damage:62,range:104,cooldownMs:430,color:'#c77dff',unlocked:false},
+  {id:'smg',name:'Metralleta Confeti',type:'gun',damage:12,magSize:40,ammo:40,reloadMs:1300,cooldownMs:75,bulletSpeed:720,color:'#ff70a6',unlocked:false});
+ROOMS[0].pickups = ROOMS[0].pickups.filter(p => p.kind !== 'weapon');
+
+const R = (x,y,w,h) => ({x,y,w,h});
+const chamberDown = x => [R(x,340,14,144),R(x+126,340,14,144),R(x+14,340,32,14),R(x+94,340,32,14)];
+const chamberUp = x => [R(x,67,14,128),R(x+126,67,14,128),R(x+14,181,32,14),R(x+94,181,32,14)];
+const WALLS = [
+  [...chamberDown(330), R(760,150,70,16)],
+  [...chamberUp(330), R(620,285,16,70), R(430,265,80,16)],
+  [...chamberUp(400), ...chamberDown(230)]];
+const CHESTS = [
+  [{x:400,y:435,w:'shotgun'}],
+  [{x:400,y:115,w:'scythe'}],
+  [{x:470,y:115,w:'smg'},{x:300,y:435,heal:true}]];
+let specialReady = 0, rings = [];
+
+const baseLoad = loadRoom;
+loadRoom = function(i){
+  if (i === 0) {
+    CHESTS.flat().forEach(c => c.open = false);
+    WEAPONS.forEach(w => { if (['shotgun','scythe','smg'].includes(w.id)) w.unlocked = false; if (w.magSize) w.ammo = w.magSize; });
+    player.weaponIndex = 0; player.hp = player.maxHp; specialReady = 0;
+  }
+  rings = [];
+  baseLoad(i);
+};
+
+const baseInteract = interact;
+interact = function(){
+  if (!activeDialog && state === 'play' && !inventoryOpen) {
+    const c = CHESTS[roomIndex].find(c => !c.open && Math.hypot(c.x-player.x, c.y-player.y) < 55);
+    if (c) {
+      c.open = true; spawnSparks(c.x, c.y, '#ffd166', 30); playReloadSound();
+      if (c.heal) { player.hp = player.maxHp; showDialog('Pastel infernal', 'Recuperas toda tu vida.'); }
+      else { const w = WEAPONS.find(w => w.id === c.w); w.unlocked = true; showDialog('¡Arma desbloqueada!', w.name + '. Equípala con [T] y usa su especial con [Q].'); }
+      return;
+    }
+  }
+  baseInteract();
+};
+
+function shoot(a, w, dmg){
+  bullets.push({x:player.x+Math.cos(a)*20, y:player.y+Math.sin(a)*20, vx:Math.cos(a)*620, vy:Math.sin(a)*620, damage:dmg, color:w.color, kind:w.id});
+}
+function special(){
+  const now = performance.now(), w = getWeapon();
+  if (state !== 'play' || inventoryOpen || activeDialog || now < specialReady) return;
+  specialReady = now + 6000;
+  const a = player.angle;
+  if (w.type === 'melee') {
+    const rad = w.id === 'scythe' ? 165 : 125;
+    rings.push({x:player.x, y:player.y, r:20, max:rad, color:w.color, hurt:false});
+    enemies.forEach(e => { if (Math.hypot(e.x-player.x, e.y-player.y) < rad) damageEnemy(e, w.damage*1.6, 'special'); });
+    fireballs = fireballs.filter(f => Math.hypot(f.x-player.x, f.y-player.y) > rad);
+    if (w.id === 'scythe') player.hp = Math.min(player.maxHp, player.hp+15);
+    playHitSound('melee');
+  } else {
+    if (w.id === 'pistols') for (let i=0;i<18;i++) shoot(i*Math.PI/9, w, 24);
+    else if (w.id === 'shotgun') for (let i=-6;i<=6;i++) shoot(a+i*.07, w, 20);
+    else for (let i=-12;i<=12;i++) shoot(a+i*.035, w, 14);
+    playHitSound('shotgun');
+  }
+  enemies = enemies.filter(e => e.hp > 0);
+}
+window.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'q' && !e.repeat) special(); });
+
+function hurt(n){
+  const now = performance.now();
+  if (now < player.invulnUntil || state !== 'play') return;
+  player.hp -= n; player.invulnUntil = now+600; playHitSound('damage'); spawnSparks(player.x,player.y,'#ff4d5a',10);
+  if (player.hp <= 0) finishGame(false);
+}
+function collide(o, r){
+  WALLS[roomIndex].forEach(w => {
+    const cx = Math.max(w.x, Math.min(o.x, w.x+w.w)), cy = Math.max(w.y, Math.min(o.y, w.y+w.h));
+    const d = Math.hypot(o.x-cx, o.y-cy);
+    if (d >= r) return;
+    if (d > 0) { o.x = cx+(o.x-cx)/d*r; o.y = cy+(o.y-cy)/d*r; }
+    else o.x = o.x < w.x+w.w/2 ? w.x-r : w.x+w.w+r;
+  });
+}
+const inWall = p => WALLS[roomIndex].some(w => p.x>w.x && p.x<w.x+w.w && p.y>w.y && p.y<w.y+w.h);
+function fire(e, a, spd){ fireballs.push({x:e.x, y:e.y, vx:Math.cos(a)*spd, vy:Math.sin(a)*spd, damage:12}); }
+
+function ability(e, dt){
+  const boss = e.kind === 'boss';
+  if (boss) e.vuln = Math.floor((e.t = (e.t||0)+dt)/6) % 2 ? 'melee' : 'gun';
+  if (e.rush > 0) { e.rush -= dt; e.x += e.rx*dt; e.y += e.ry*dt; if (Math.hypot(player.x-e.x, player.y-e.y) < 30) hurt(14); }
+  e.cd = (e.cd ?? 2 + Math.random()*2) - dt;
+  if (e.cd > 0) return;
+  e.cd = boss ? 2.6 : 4.5;
+  const a = Math.atan2(player.y-e.y, player.x-e.x);
+  const kind = boss ? ['hell_imp','shadow_stalker','infernal_wisp','hell_knight'][e.n = ((e.n||0)+1)%4] : e.kind;
+  if (kind === 'hell_imp') { e.rush = .35; e.rx = Math.cos(a)*420; e.ry = Math.sin(a)*420; }
+  else if (kind === 'shadow_stalker') {
+    spawnSparks(e.x,e.y,'#7b2cbf',16);
+    e.x = Math.max(80, Math.min(880, player.x-Math.cos(player.angle)*75));
+    e.y = Math.max(100, Math.min(450, player.y-Math.sin(player.angle)*75));
+    e.swingCooldown = .55;
+  }
+  else if (kind === 'infernal_wisp') for (let i=0;i<(boss?14:8);i++) fire(e, i*Math.PI*2/(boss?14:8), 170);
+  else rings.push({x:e.x, y:e.y, r:15, max:135, color:'#ff7b00', hurt:true});
+}
+
+const baseUpdate = update;
+update = function(dt){
+  const before = state;
+  baseUpdate(dt);
+  if (before === 'undertale' && state === 'play') {
+    enemies.push(createEnemy({x:700,y:270,maxHp:600,speed:90,kind:'boss',vuln:'gun',attackStyle:'melee',phase:0}));
+    showDialog('Vergil', 'Aún no termina. Cuando mi aura sea azul, dispara; cuando sea roja, usa el filo. Ven.');
+    return;
+  }
+  if (state !== 'play' || inventoryOpen || activeDialog) return;
+  enemies.forEach(e => { ability(e, dt); collide(e, 16); });
+  collide(player, player.r);
+  bullets = bullets.filter(b => !inWall(b));
+  fireballs = fireballs.filter(f => !inWall(f));
+  rings.forEach(g => {
+    g.r += 260*dt;
+    if (g.hurt && Math.abs(Math.hypot(player.x-g.x, player.y-g.y)-g.r) < 14 && player.dashTimer <= 0) hurt(15);
+  });
+  rings = rings.filter(g => g.r < g.max);
+};
+
+function glow(x,y,r,c){
+  const g = ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,c); g.addColorStop(1,'transparent');
+  ctx.fillStyle = g; ctx.fillRect(x-r,y-r,r*2,r*2);
+}
+const PARTY = ['#ff5d8f','#ffd166','#4cc9f0','#c77dff'];
+const baseRoom = drawDetailedRoom;
+drawDetailedRoom = function(r,t){
+  baseRoom(r,t);
+  ctx.save();
+  ctx.lineWidth = 2; ctx.strokeStyle = `rgba(255,90,20,${.35+.2*Math.sin(t*2)})`;
+  [[90,440],[560,110],[760,420],[230,240],[640,300]].forEach(([x,y]) => {
+    glow(x+30,y,55,'rgba(255,70,0,.18)');
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+18,y-9); ctx.lineTo(x+31,y+6); ctx.lineTo(x+62,y-3); ctx.stroke();
+  });
+  for (let i=0;i<32;i++){
+    const x = 48+i*27, y = 68+Math.sin(i*Math.PI/4)*5;
+    ctx.fillStyle = PARTY[i%4]; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+16,y); ctx.lineTo(x+8,y+15); ctx.fill();
+  }
+  [[70,120],[885,120],[75,430],[880,425]].forEach(([x,y],i) => {
+    const b = y+Math.sin(t*1.6+i)*5;
+    ctx.strokeStyle = '#ffffff55'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x,b+17); ctx.quadraticCurveTo(x+8,b+32,x,b+46); ctx.stroke();
+    ctx.fillStyle = PARTY[i]; ctx.beginPath(); ctx.ellipse(x,b,13,17,0,0,7); ctx.fill();
+    ctx.fillStyle = '#ffffff66'; ctx.beginPath(); ctx.ellipse(x-4,b-6,3,5,.5,0,7); ctx.fill();
+  });
+  WALLS[roomIndex].forEach(w => {
+    ctx.fillStyle = '#00000066'; ctx.fillRect(w.x+6,w.y+8,w.w,w.h);
+    ctx.fillStyle = r.wallSide; ctx.fillRect(w.x,w.y,w.w,w.h);
+    ctx.strokeStyle = r.trim; ctx.lineWidth = 2; ctx.strokeRect(w.x,w.y,w.w,w.h);
+  });
+  CHESTS[roomIndex].forEach(c => {
+    glow(c.x,c.y,48,c.open?'transparent':'rgba(255,209,102,.35)');
+    ctx.fillStyle = '#6f3b1c'; ctx.fillRect(c.x-17,c.y-8,34,22);
+    ctx.fillStyle = c.open ? '#1a0d08' : '#8a4b24'; ctx.fillRect(c.x-17,c.y-(c.open?22:16),34,c.open?14:10);
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(c.x-3,c.y-10,6,26);
+    if (!c.open) { ctx.font = '12px Courier New'; ctx.fillText('[E] Cofre',c.x-32,c.y-22); }
+  });
+  const v = ctx.createRadialGradient(480,275,180,480,275,540);
+  v.addColorStop(0,'transparent'); v.addColorStop(1,'rgba(30,0,8,.75)');
+  ctx.fillStyle = v; ctx.fillRect(40,67,880,417);
+  for (let i=0;i<60;i++){
+    const up = i%2, x = 45+(i*149)%870+Math.sin(t+i)*12;
+    const y = 70+(((i*83 + t*(up?-28:20))%410)+410)%410;
+    ctx.fillStyle = up ? '#ff8a3daa' : PARTY[i%4]+'88'; ctx.fillRect(x,y,up?3:5,up?3:3);
+  }
+  ctx.restore();
+};
+
+const baseEnemy = drawDemonEnemy;
+drawDemonEnemy = function(e){
+  if (e.kind !== 'boss') { glow(e.x,e.y,34,'rgba(255,40,60,.25)'); return baseEnemy(e); }
+  glow(e.x,e.y,60,e.vuln === 'gun' ? 'rgba(60,160,255,.7)' : 'rgba(255,40,60,.7)');
+  drawRival(e.x,e.y);
+  ctx.fillStyle = '#000'; ctx.fillRect(280,78,400,10);
+  ctx.fillStyle = e.vuln === 'gun' ? '#4cc9f0' : '#ff4d5a'; ctx.fillRect(280,78,400*e.hp/e.maxHp,10);
+  ctx.font = 'bold 13px Courier New'; ctx.fillText(e.vuln === 'gun' ? 'VERGIL: ¡DISPARA!' : 'VERGIL: ¡USA EL FILO!', 405,104);
+};
+
+const baseDraw = draw;
+draw = function(){
+  baseDraw();
+  if (state !== 'play') return;
+  ctx.save();
+  rings.forEach(g => { ctx.strokeStyle = g.color; ctx.lineWidth = 6; ctx.globalAlpha = 1-g.r/g.max*.7; ctx.beginPath(); ctx.arc(g.x,g.y,g.r,0,7); ctx.stroke(); });
+  ctx.globalAlpha = 1;
+  const w = getWeapon();
+  if (w.type === 'melee' && player.slashTimer > 0) {
+    ctx.strokeStyle = w.color; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(player.x,player.y,w.range*.75,player.angle-1.1,player.angle+1.1); ctx.stroke();
+  }
+  const left = Math.max(0,(specialReady-performance.now())/1000);
+  ctx.fillStyle = '#000a'; ctx.fillRect(390,500,180,24);
+  ctx.fillStyle = left ? '#9e93ad' : '#ffd166'; ctx.font = 'bold 13px Courier New';
+  ctx.fillText(left ? `Especial [Q]: ${left.toFixed(1)}s` : 'Especial [Q] listo',408,516);
+  ctx.restore();
+};
+</script>
+
+<script>
+// ===== v7: rival original, armas con diseño y efecto, gemas =====
+let gems = [], carrier = null, gemT = 0, lines = [], storms = [], daggers = [];
+
+const load7 = loadRoom;
+loadRoom = function(i){
+  load7(i);
+  gems = []; lines = []; storms = []; daggers = []; gemT = 2;
+  carrier = enemies[Math.floor(Math.random()*enemies.length)];
+};
+
+const dmg7 = damageEnemy;
+damageEnemy = function(e, n, src){
+  const hp = e.hp; dmg7(e, n, src);
+  if (e.hp >= hp) return;
+  const id = getWeapon().id;
+  if (id === 'shotgun') e.burn = 2;
+  if (id === 'smg') e.slow = 1.2;
+  if (id === 'scythe') { player.hp = Math.min(player.maxHp, player.hp+5); addFloatingText(player.x, player.y-28, '+5', '#c77dff'); }
+};
+
+function segDist(p, l){
+  const dx=l.x2-l.x1, dy=l.y2-l.y1, k=Math.max(0,Math.min(1,((p.x-l.x1)*dx+(p.y-l.y1)*dy)/(dx*dx+dy*dy||1)));
+  return Math.hypot(p.x-l.x1-dx*k, p.y-l.y1-dy*k);
+}
+const clampX = x => Math.max(80,Math.min(880,x)), clampY = y => Math.max(100,Math.min(450,y));
+const ability7 = ability;
+ability = function(e, dt){
+  if (e.kind !== 'boss') return ability7(e, dt);
+  e.vuln = Math.floor((e.t=(e.t||0)+dt)/7)%2 ? 'melee' : 'gun';
+  e.cdD = (e.cdD ?? 4) - dt; e.cdS = (e.cdS ?? 8) - dt; e.cdT = (e.cdT ?? 2) - dt;
+  const d = Math.hypot(player.x-e.x, player.y-e.y), a = Math.atan2(player.y-e.y, player.x-e.x);
+  if (e.hold > 0) { e.hold -= dt; e.x = e.hx; e.y = e.hy; return; }
+  if (e.cdS <= 0) {
+    e.cdS = 11; e.hold = 1.4; e.hx = e.x; e.hy = e.y;
+    storms.push({x:player.x, y:player.y, r:115, t:0, hit:false});
+    addFloatingText(e.x, e.y-45, '¡TORMENTA DE MIL FILOS!', '#ffd166');
+  } else if (e.cdD <= 0) {
+    e.cdD = 6; e.hold = .8; e.hx = e.x; e.hy = e.y;
+    lines.push({e, x1:e.x, y1:e.y, x2:clampX(e.x+Math.cos(a)*(d+130)), y2:clampY(e.y+Math.sin(a)*(d+130)), t:0, hit:false});
+    addFloatingText(e.x, e.y-45, '¡EMBESTIDA CARMESÍ!', '#ff4d5a');
+  } else if (e.cdT <= 0 && d > 130) {
+    e.cdT = 2.2;
+    [-.22,0,.22].forEach(o => daggers.push({x:e.x, y:e.y, a:a+o}));
+  }
+};
+
+const up7 = update;
+update = function(dt){
+  up7(dt);
+  const hurtOK = () => performance.now() >= player.invulnUntil;
+  if (state === 'undertale') {
+    gemT -= dt;
+    if (gemT <= 0 && !gems.some(g=>g.soul)) { gemT = 3; gems.push({soul:true, x:heartBox.x+30+Math.random()*240, y:heartBox.y+30+Math.random()*160}); }
+    gems = gems.filter(g => { if (!g.soul || Math.hypot(g.x-soul.x,g.y-soul.y) > 18) return true; player.hp = Math.min(player.maxHp, player.hp+12); return false; });
+    return;
+  }
+  if (state !== 'play' || inventoryOpen || activeDialog) return;
+  gems = gems.filter(g => !g.soul);
+  enemies.forEach(e => {
+    e.base ??= e.speed;
+    e.speed = e.slow > 0 ? e.base*.45 : e.base;
+    if (e.slow > 0) e.slow -= dt;
+    if (e.burn > 0) { e.burn -= dt; e.hp -= 9*dt; }
+  });
+  enemies = enemies.filter(e => e.hp > 0);
+  if (carrier && carrier.hp <= 0) {
+    [-16,16].forEach(o => gems.push({x:clampX(carrier.x+o), y:clampY(carrier.y)})); carrier = null;
+  }
+  if (enemies.some(e => e.kind === 'boss')) {
+    gemT -= dt;
+    if (gemT <= 0 && gems.length < 3) { gemT = 6; gems.push({x:120+Math.random()*700, y:210+Math.random()*110}); }
+  } else { lines = []; storms = []; daggers = []; }
+  gems = gems.filter(g => {
+    if (player.hp >= player.maxHp || Math.hypot(g.x-player.x,g.y-player.y) > 26) return true;
+    player.hp = Math.min(player.maxHp, player.hp+20); playReloadSound(); addFloatingText(g.x,g.y,'+20 HP','#38e08a'); return false;
+  });
+  lines.forEach(l => {
+    l.t += dt;
+    if (l.t > .8 && !l.hit) {
+      l.hit = true;
+      if (segDist(player,l) < 34 && hurtOK()) hurt(22);
+      l.e.x = l.e.hx = l.x2; l.e.y = l.e.hy = l.y2; playHitSound('melee');
+    }
+  });
+  lines = lines.filter(l => l.t < 1.2);
+  storms.forEach(s => {
+    s.t += dt;
+    if (s.t > 1.1 && !s.hit && Math.hypot(player.x-s.x,player.y-s.y) < s.r && hurtOK()) { s.hit = true; hurt(26); }
+  });
+  storms = storms.filter(s => s.t < 1.6);
+  daggers.forEach(k => {
+    k.x += Math.cos(k.a)*340*dt; k.y += Math.sin(k.a)*340*dt;
+    if (Math.hypot(k.x-player.x,k.y-player.y) < 17 && hurtOK()) { hurt(11); k.dead = true; }
+  });
+  daggers = daggers.filter(k => !k.dead && k.x>54 && k.x<906 && k.y>76 && k.y<474 && !inWall(k));
+};
+
+function poly(c, pts){ ctx.fillStyle=c; ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath(); ctx.fill(); }
+function moltenSword(len){
+  poly('#3a2a22', [[-9,-2],[2,-2],[2,2],[-9,2]]);
+  poly('#d4a017', [[2,-9],[6,0],[2,9],[0,0]]);
+  poly('#2b2230', [[5,-5],[len*.45,-7],[len*.55,-3],[len,0],[len*.6,6],[5,4]]);
+  poly('#ff8c2a', [[8,-1],[len-5,0],[8,1.5]]);
+}
+drawRival = function(x,y){
+  const t = animTime, a = Math.atan2(player.y-y, player.x-x), boss = enemies.find(e=>e.kind==='boss');
+  ctx.save(); ctx.translate(x, y+Math.sin(t*3)*2);
+  poly('#00000066', [[-20,22],[0,17],[20,22],[0,27]]);
+  const f = Math.sin(t*4)*5;
+  poly('#7a0f24', [[-13,-8],[13,-8],[24+f,26],[9,20],[2+f,30],[-7,20],[-23+f,27]]);
+  poly('#17131f', [[-11,-7],[11,-7],[8,15],[11,25],[3,25],[0,16],[-3,25],[-11,25],[-8,15]]);
+  poly('#d4a017', [[-8,-6],[0,3],[8,-6],[5,-7],[0,-2],[-5,-7]]);
+  poly('#d4a017', [[-9,11],[9,11],[8,14],[-8,14]]);
+  [-1,1].forEach(s => {
+    poly('#2b2438', [[s*8,-9],[s*21,-7],[s*18,2],[s*9,0]]);
+    poly('#d4a017', [[s*19,-7],[s*25,-15],[s*16,-8]]);
+    poly('#e8dcc0', [[s*4,-23],[s*14,-27],[s*16,-37],[s*10,-31],[s*3,-27]]);
+  });
+  poly('#1b1016', [[-9,-24],[0,-29],[9,-24],[11,-9],[5,-13],[-5,-13],[-11,-9]]);
+  poly('#e8dcc0', [[-6,-22],[6,-22],[4,-12],[0,-9],[-4,-12]]);
+  poly('#ff8c2a', [[-5,-19],[-1,-17],[-4,-16]]); poly('#ff8c2a', [[5,-19],[1,-17],[4,-16]]);
+  poly('#38e0c0', [[0,0],[3,4],[0,8],[-3,4]]);
+  const sw = boss && boss.swingTimer > 0 ? (1-boss.swingTimer/boss.swingMax) : null;
+  ctx.translate(Math.cos(a)*14, 3+Math.sin(a)*8); ctx.rotate(sw === null ? a+.5 : a-1.4+sw*2.8);
+  moltenSword(38);
+  if (sw !== null) { ctx.strokeStyle='#ffb347'; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(0,0,42,-1.2,0); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle='#e2e8f0'; ctx.font='12px Courier New';
+};
+
+const enemy7 = drawDemonEnemy;
+drawDemonEnemy = function(e){
+  enemy7(e);
+  if (e.burn > 0) for (let i=0;i<3;i++) poly('#ff8c2a', [[e.x-12+i*10,e.y+12],[e.x-8+i*10,e.y-2-Math.sin(animTime*14+i)*6],[e.x-4+i*10,e.y+12]]);
+  if (e.slow > 0) PARTY.forEach((c,i) => { ctx.fillStyle=c; ctx.fillRect(e.x+Math.cos(animTime*3+i*1.6)*22, e.y+Math.sin(animTime*3+i*1.6)*22, 4,4); });
+};
+
+function line(x1,y1,x2,y2,c,w){ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+const draw7 = draw;
+draw = function(){
+  draw7();
+  if (state !== 'play' && state !== 'undertale') return;
+  ctx.save();
+  gems.forEach(g => {
+    if (!!g.soul !== (state==='undertale')) return;
+    const y = g.y+Math.sin(animTime*4+g.x)*3;
+    glow(g.x,y,22,'rgba(56,224,138,.6)');
+    poly('#1fbf6b', [[g.x,y-11],[g.x+8,y-2],[g.x,y+11],[g.x-8,y-2]]);
+    poly('#b7ffd8', [[g.x,y-11],[g.x+8,y-2],[g.x,y]]);
+  });
+  if (state === 'undertale') return ctx.restore();
+  lines.forEach(l => {
+    if (!l.hit) { line(l.x1,l.y1,l.x2,l.y2,'rgba(255,40,60,.3)',68); line(l.x1,l.y1,l.x2,l.y2,'#ff4d5a',2); }
+    else for (let i=0;i<7;i++) { const k=(i+.5)/7, x=l.x1+(l.x2-l.x1)*k, y=l.y1+(l.y2-l.y1)*k, s=i%2?1:-1; line(x-26,y-26*s,x+26,y+26*s,'#ffb3ba',3); }
+  });
+  storms.forEach(s => {
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,7); ctx.strokeStyle='#ffd166'; ctx.lineWidth=3; ctx.stroke();
+    ctx.fillStyle='rgba(255,180,40,.18)'; ctx.beginPath(); ctx.arc(s.x,s.y,s.r*Math.min(1,s.t/1.1),0,7); ctx.fill();
+    if (s.t > 1.1) for (let i=0;i<22;i++) {
+      const a=i*2.4+s.t*9, r=(i*37)%s.r*.7, x=s.x+Math.cos(a)*r, y=s.y+Math.sin(a)*r;
+      line(x-Math.cos(a*1.7)*34,y-Math.sin(a*1.7)*34,x+Math.cos(a*1.7)*34,y+Math.sin(a*1.7)*34, i%2?'#fff':'#ff8c2a', 2);
+    }
+  });
+  daggers.forEach(k => { ctx.save(); ctx.translate(k.x,k.y); ctx.rotate(k.a); ctx.translate(-10,0); moltenSword(22); ctx.restore(); });
+  const w = getWeapon();
+  if (w.id === 'scythe' || w.id === 'smg') {
+    ctx.translate(player.x, player.y); ctx.rotate(player.angle);
+    if (w.id === 'scythe') {
+      const sw = player.slashTimer > 0 ? 1-player.slashTimer/player.slashMax : null;
+      ctx.translate(8,5); ctx.rotate(sw === null ? .35 : (sw*2.8-1.4)*player.slashCombo);
+      line(-14,0,36,0,'#5b3a29',5);
+      ctx.fillStyle='#c77dff'; ctx.beginPath(); ctx.moveTo(34,-3); ctx.quadraticCurveTo(58,6,40,34); ctx.quadraticCurveTo(45,11,29,4); ctx.fill();
+      line(33,-6,39,2,'#ffd166',4);
+      if (sw !== null) { ctx.strokeStyle='#c77dff88'; ctx.lineWidth=14; ctx.beginPath(); ctx.arc(0,0,48,-.6,.9); ctx.stroke(); }
+    } else {
+      poly('#ff70a6', [[8,-7],[30,-7],[30,3],[8,3]]);
+      poly('#343a40', [[30,-5],[40,-5],[40,0],[30,0]]);
+      ctx.fillStyle='#4cc9f0'; ctx.beginPath(); ctx.arc(19,7,7,0,7); ctx.fill();
+      ctx.fillStyle='#ffd166'; ctx.fillRect(17,5,4,4); ctx.fillRect(11,-5,14,2);
+    }
+  }
+  ctx.restore();
+  bullets.forEach((b,i) => { if (b.kind === 'smg') { ctx.fillStyle=PARTY[i%4]; ctx.fillRect(b.x-4,b.y-4,8,8); } });
+};
+</script>
+
+<script>
+// ===== v8: Vergil con estilo icónico (abrigo azul oscuro, cabello blanco hacia atrás, Yamato) y movimientos de Vergil =====
+(function(){
+  document.title = 'Cumpleaños en el Infierno — Lady, Dante & Vergil';
+  const sub = document.querySelector('#menu-overlay .subtitle');
+  if (sub) sub.innerHTML = 'Lady • Dante • Vergil • Acción, Demonios &amp; Corazón Negro';
+
+  let judgementCuts = [];
+  let summonedSwords = [];
+  let vergilAfterimages = [];
+
+  const origLoad8 = loadRoom;
+  loadRoom = function(i){
+    origLoad8(i);
+    judgementCuts = [];
+    summonedSwords = [];
+    vergilAfterimages = [];
+  };
+
+  function drawYamato(len){
+    poly('#1e293b', [[-10,-2.5],[2,-2.5],[2,2.5],[-10,2.5]]);
+    poly('#38bdf8', [[1,-7],[5,0],[1,7],[0,0]]);
+    poly('#e2e8f0', [[4,-3.5],[len*0.55,-5.5],[len,0],[len*0.55,2.5],[4,2.5]]);
+    poly('#38bdf8', [[6,-1.5],[len-4,0],[6,1]]);
+  }
+
+  drawRival = function(x, y){
+    const t = animTime;
+    const boss = enemies.find(e => e.kind === 'boss');
+    const a = Math.atan2(player.y - y, player.x - x);
+
+    vergilAfterimages.forEach(ai => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ai.alpha * 0.45);
+      ctx.translate(ai.x, ai.y);
+      poly('#2563eb', [[-12,-14],[12,-14],[16,18],[-16,18]]);
+      poly('#e2e8f0', [[-6,-22],[6,-22],[0,-10]]);
+      ctx.restore();
+    });
+
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 2.8) * 2.2);
+
+    poly('#00000077', [[-22,22],[0,16],[22,22],[0,28]]);
+
+    const sway = Math.sin(t * 3.5) * 4;
+    poly('#0f172a', [[-15,-8],[15,-8],[24+sway,26],[10,22],[0+sway,29],[-10,22],[-24+sway,26]]);
+    poly('#475569', [[-9,-6],[0,5],[9,-6],[5,-6],[0,0],[-5,-6]]);
+
+    poly('#1e293b', [[-11,-8],[11,-8],[9,14],[-9,14]]);
+    poly('#94a3b8', [[-10,8],[10,8],[9,12],[-9,12]]);
+
+    [-1, 1].forEach(side => {
+      poly('#172554', [[side*8,-10],[side*21,-8],[side*18,2],[side*9,0]]);
+      poly('#60a5fa', [[side*17,-9],[side*22,-13],[side*15,-8]]);
+    });
+
+    poly('#f1d5c2', [[-7,-22],[7,-22],[5,-11],[0,-8],[-5,-11]]);
+    poly('#ffffff', [[-11,-24],[6,-27],[14,-21],[16,-12],[9,-16],[4,-21],[-8,-21]]);
+    poly('#e2e8f0', [[-5,-23],[-2,-13],[-6,-15]]);
+    poly('#e2e8f0', [[1,-23],[3,-13],[-1,-15]]);
+    poly('#cbd5e1', [[4,-22],[7,-14],[3,-15]]);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-5, -18, 3, 2.5);
+    ctx.fillRect(2, -18, 3, 2.5);
+
+    if (boss) {
+      for (let i = 0; i < 4; i++) {
+        const orbAng = t * 2.4 + (i * Math.PI) / 2;
+        const ox = Math.cos(orbAng) * 34;
+        const oy = Math.sin(orbAng) * 24 - 4;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(orbAng + Math.PI / 2);
+        poly('#38bdf8', [[-2,-12],[2,-12],[0,14]]);
+        poly('#e0f2fe', [[-1,-10],[1,-10],[0,10]]);
+        ctx.restore();
+      }
+    }
+
+    const sw = boss && boss.swingTimer > 0 ? (1 - boss.swingTimer / boss.swingMax) : null;
+    ctx.translate(Math.cos(a) * 12, 4 + Math.sin(a) * 7);
+    if (sw === null) {
+      ctx.rotate(a + 0.65);
+      drawYamato(36);
+    } else {
+      ctx.rotate(a - 1.6 + sw * 3.2);
+      drawYamato(44);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 46, -1.3, 0.3);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '12px Courier New';
+  };
+
+  const origAbility8 = ability;
+  ability = function(e, dt){
+    if (e.kind !== 'boss') return origAbility8(e, dt);
+
+    e.vuln = Math.floor((e.t = (e.t || 0) + dt) / 7) % 2 ? 'melee' : 'gun';
+    e.cdJudgement = (e.cdJudgement ?? 4.5) - dt;
+    e.cdRapid = (e.cdRapid ?? 3.2) - dt;
+    e.cdSwords = (e.cdSwords ?? 2.4) - dt;
+
+    if (Math.random() < 0.25) {
+      vergilAfterimages.push({ x: e.x, y: e.y, alpha: 0.7 });
+    }
+
+    const d = Math.hypot(player.x - e.x, player.y - e.y);
+    const a = Math.atan2(player.y - e.y, player.x - e.x);
+
+    if (e.hold > 0) {
+      e.hold -= dt;
+      e.x = e.hx;
+      e.y = e.hy;
+      return;
+    }
+
+    if (e.cdJudgement <= 0) {
+      e.cdJudgement = 7.5;
+      e.hold = 1.05;
+      e.hx = e.x;
+      e.hy = e.y;
+      judgementCuts.push({ x: player.x, y: player.y, r: 92, t: 0, hit: false });
+      addFloatingText(e.x, e.y - 45, '¡JUDGEMENT CUT!', '#38bdf8');
+      playDashSound();
+    }
+    else if (e.cdRapid <= 0) {
+      e.cdRapid = 5.2;
+      e.hold = 0.65;
+      e.hx = e.x;
+      e.hy = e.y;
+      const tx = clampX(e.x + Math.cos(a) * Math.min(280, d + 120));
+      const ty = clampY(e.y + Math.sin(a) * Math.min(280, d + 120));
+      lines.push({
+        e,
+        x1: e.x, y1: e.y,
+        x2: tx, y2: ty,
+        t: 0, hit: false,
+        vergilRapid: true
+      });
+      addFloatingText(e.x, e.y - 45, '¡RAPID SLASH!', '#60a5fa');
+    }
+    else if (e.cdSwords <= 0) {
+      e.cdSwords = 2.6;
+      [-0.24, -0.08, 0.08, 0.24].forEach(offset => {
+        summonedSwords.push({
+          x: e.x + Math.cos(a + offset) * 20,
+          y: e.y + Math.sin(a + offset) * 20,
+          a: a + offset,
+          speed: 390
+        });
+      });
+      playHitSound('pistol');
+    } else {
+      const desired = 165;
+      let moveDir = 0;
+      if (d > desired + 30) moveDir = 1;
+      else if (d < desired - 30) moveDir = -0.5;
+      const strafeAng = a + Math.PI / 2;
+      const vx = (Math.cos(a) * moveDir + Math.cos(strafeAng) * 0.55) * e.speed;
+      const vy = (Math.sin(a) * moveDir + Math.sin(strafeAng) * 0.55) * e.speed;
+      e.x = clampX(e.x + vx * dt);
+      e.y = clampY(e.y + vy * dt);
+    }
+  };
+
+  const origUpdate8 = update;
+  update = function(dt){
+    origUpdate8(dt);
+    vergilAfterimages.forEach(ai => { ai.alpha -= dt * 2.5; });
+    vergilAfterimages = vergilAfterimages.filter(ai => ai.alpha > 0);
+
+    if (state !== 'play' || inventoryOpen || activeDialog) return;
+
+    const hurtOK = () => performance.now() >= player.invulnUntil;
+
+    judgementCuts.forEach(jc => {
+      jc.t += dt;
+      if (jc.t >= 0.85 && !jc.hit) {
+        jc.hit = true;
+        playHitSound('melee');
+        if (Math.hypot(player.x - jc.x, player.y - jc.y) <= jc.r && player.dashTimer <= 0 && hurtOK()) {
+          hurt(24);
+        }
+      }
+    });
+    judgementCuts = judgementCuts.filter(jc => jc.t < 1.35);
+
+    summonedSwords.forEach(sw => {
+      sw.x += Math.cos(sw.a) * sw.speed * dt;
+      sw.y += Math.sin(sw.a) * sw.speed * dt;
+      if (Math.hypot(sw.x - player.x, sw.y - player.y) < 18 && player.dashTimer <= 0 && hurtOK()) {
+        hurt(12);
+        sw.dead = true;
+      }
+    });
+    summonedSwords = summonedSwords.filter(sw =>
+      !sw.dead && sw.x > 52 && sw.x < 908 && sw.y > 74 && sw.y < 476 && !inWall(sw)
+    );
+  };
+
+  const origDraw8 = draw;
+  draw = function(){
+    origDraw8();
+    if (state !== 'play') return;
+
+    ctx.save();
+    judgementCuts.forEach(jc => {
+      const progress = Math.min(1, jc.t / 0.85);
+      ctx.strokeStyle = jc.hit ? '#7dd3fc' : '#38bdf8';
+      ctx.lineWidth = jc.hit ? 4 : 2.5;
+      ctx.beginPath();
+      ctx.arc(jc.x, jc.y, jc.r * (jc.hit ? 1 : progress), 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (jc.hit) {
+        for (let i = 0; i < 12; i++) {
+          const ang = (i * Math.PI) / 6 + jc.t * 4;
+          const sx = jc.x + Math.cos(ang) * (jc.r * 0.55);
+          const sy = jc.y + Math.sin(ang) * (jc.r * 0.55);
+          line(sx - 24, sy - 24, sx + 24, sy + 24, '#e0f2fe', 2.5);
+          line(sx - 24, sy + 24, sx + 24, sy - 24, '#38bdf8', 2);
+        }
+      }
+    });
+
+    summonedSwords.forEach(sw => {
+      ctx.save();
+      ctx.translate(sw.x, sw.y);
+      ctx.rotate(sw.a);
+      poly('#38bdf8', [[-14,-2.5],[14,0],[-14,2.5]]);
+      poly('#ffffff', [[-10,-1],[12,0],[-10,1]]);
+      ctx.restore();
+    });
+    ctx.restore();
+  };
+})();
+</script>
+
+<script>
+// ===== v9: Vergil más fiel y agresivo, defensa temporal a balas, más habitaciones tras Vergil y Demonios Pesados (35 HP) =====
+(function(){
+  const origFinish = finishGame;
+  finishGame = function(victory){
+    origFinish(victory);
+    const sub = document.getElementById('end-subtitle');
+    if (sub && victory) {
+      sub.textContent = 'Superaste el infierno con Lady, Dante y Vergil y tu corazón negro intacto.';
+    }
+  };
+
+  ROOMS.push(
+    {
+      name: 'Habitación 4: Bastión de Hierro Carmesí',
+      wallTop: '#1f0d14',
+      wallSide: '#14080d',
+      floorBase: '#2b121b',
+      floorAlt: '#361722',
+      trim: '#ff4d5a',
+      portalColor: 'purple',
+      decor: 'pillars',
+      enemies: [
+        { x: 640, y: 270, maxHp: 240, speed: 52, kind: 'heavy_brute', vuln: 'both', attackStyle: 'melee', phase: 0.2 },
+        { x: 540, y: 155, maxHp: 85, speed: 84, kind: 'hell_imp', vuln: 'gun', attackStyle: 'melee', phase: 1.1 },
+        { x: 550, y: 390, maxHp: 95, speed: 78, kind: 'shadow_stalker', vuln: 'melee', attackStyle: 'melee', phase: 2.0 }
+      ],
+      pickups: [
+        {
+          x: 240, y: 155, kind: 'note', taken: false,
+          title: 'Advertencia de Dante',
+          text: '¡Cuidado con los Demonios Pesados! Tardan en levantar el brazo, pero si te pega su golpe te quita 35 de vida. ¡Usa dash [SPACE] y ataca duro!'
+        }
+      ],
+      portal: { x: 865, y: 270 }
+    },
+    {
+      name: 'Habitación 5: Trono del Abismo Final',
+      wallTop: '#150b24',
+      wallSide: '#0d0617',
+      floorBase: '#1d1030',
+      floorAlt: '#26153d',
+      trim: '#ffbe0b',
+      portalColor: 'blue',
+      decor: 'altar',
+      enemies: [
+        { x: 600, y: 195, maxHp: 260, speed: 55, kind: 'heavy_brute', vuln: 'both', attackStyle: 'melee', phase: 0.4 },
+        { x: 620, y: 355, maxHp: 260, speed: 55, kind: 'heavy_brute', vuln: 'both', attackStyle: 'melee', phase: 1.7 },
+        { x: 740, y: 275, maxHp: 85, speed: 68, kind: 'infernal_wisp', vuln: 'both', attackStyle: 'fireball', fireInterval: 1.65, phase: 2.5 }
+      ],
+      pickups: [
+        {
+          x: 250, y: 385, kind: 'note', taken: false,
+          title: 'Última Pista',
+          text: 'Al cruzar este portal te espera el anfitrión de la fiesta: Dante. ¡Prepara tus armas y tu especial [Q]!'
+        }
+      ],
+      portal: { x: 865, y: 270 }
+    }
+  );
+
+  WALLS.push(
+    [R(350, 140, 18, 85), R(350, 320, 18, 85), R(690, 220, 18, 100)],
+    [R(320, 210, 16, 120), R(510, 130, 90, 16), R(510, 395, 90, 16)]
+  );
+  CHESTS.push(
+    [{ x: 250, y: 415, heal: true }],
+    [{ x: 250, y: 145, heal: true }]
+  );
+
+  let vergilBulletGuardTimer = 0;
+  let vergilBulletGuardCooldown = 4.5;
+  let vergilGuardPulses = [];
+
+  const origLoad9 = loadRoom;
+  loadRoom = function(i){
+    origLoad9(i);
+    vergilBulletGuardTimer = 0;
+    vergilBulletGuardCooldown = 4.5;
+    vergilGuardPulses = [];
+  };
+
+  function poly9(c, pts){
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    pts.forEach((p, idx) => idx ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawYamato9(len){
+    poly('#0f172a', [[-12,-2.2],[24,-2.2],[24,2.2],[-12,2.2]]);
+    poly('#1e293b', [[-11,-2.6],[2,-2.6],[2,2.6],[-11,2.6]]);
+    poly('#38bdf8', [[1,-8],[5.5,0],[1,8],[0,0]]);
+    poly('#f8fafc', [[4,-3.8],[len*0.58,-6],[len,0],[len*0.58,2.6],[4,2.6]]);
+    poly('#38bdf8', [[6,-1.6],[len-3,0],[6,1.2]]);
+  }
+
+  drawRival = function(x, y){
+    const t = animTime;
+    const boss = enemies.find(e => e.kind === 'boss');
+    const a = Math.atan2(player.y - y, player.x - x);
+
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 3.2) * 2.2);
+
+    poly9('#00000080', [[-23,23],[0,17],[23,23],[0,29]]);
+
+    const sway = Math.sin(t * 4.2) * 5;
+    poly9('#0b132b', [[-16,-8],[16,-8],[26+sway,28],[11,22],[0+sway,31],[-11,22],[-26+sway,28]]);
+    poly9('#cbd5e1', [[-8,-7],[0,6],[8,-7],[4,-7],[0,0],[-4,-7]]);
+
+    poly9('#1c2541', [[-11,-8],[11,-8],[9,15],[-9,15]]);
+    poly9('#e2e8f0', [[-10,9],[10,9],[9,13],[-9,13]]);
+
+    [-1, 1].forEach(side => {
+      poly9('#1d4ed8', [[side*8,-10],[side*22,-8],[side*19,3],[side*9,0]]);
+      poly9('#93c5fd', [[side*18,-9],[side*24,-14],[side*15,-8]]);
+    });
+
+    poly9('#f1d5c2', [[-7,-22],[7,-22],[5,-11],[0,-8],[-5,-11]]);
+    poly9('#ffffff', [[-12,-25],[7,-28],[16,-21],[18,-11],[10,-16],[4,-22],[-8,-21]]);
+    poly9('#f1f5f9', [[-5,-23],[-2,-12],[-6,-14]]);
+    poly9('#f1f5f9', [[1,-23],[3,-12],[-1,-14]]);
+    poly9('#e2e8f0', [[4,-22],[7,-13],[3,-14]]);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-5, -18, 3.2, 2.5);
+    ctx.fillRect(2, -18, 3.2, 2.5);
+
+    if (boss && vergilBulletGuardTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 36, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let i = 0; i < 6; i++) {
+        const ang = t * 7.5 + (i * Math.PI) / 3;
+        const sx = Math.cos(ang) * 34;
+        const sy = Math.sin(ang) * 34;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(ang + Math.PI / 2);
+        poly9('#38bdf8', [[-2.5,-11],[2.5,-11],[0,12]]);
+        poly9('#ffffff', [[-1,-9],[1,-9],[0,9]]);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    const sw = boss && boss.swingTimer > 0 ? (1 - boss.swingTimer / boss.swingMax) : null;
+    ctx.translate(Math.cos(a) * 13, 4 + Math.sin(a) * 7);
+    if (sw === null) {
+      ctx.rotate(a + 0.55);
+      drawYamato9(38);
+    } else {
+      ctx.rotate(a - 1.7 + sw * 3.4);
+      drawYamato9(46);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 48, -1.3, 0.35);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '12px Courier New';
+  };
+
+  const origDrawDemon = drawDemonEnemy;
+  drawDemonEnemy = function(e){
+    if (e.kind !== 'heavy_brute') return origDrawDemon(e);
+
+    ctx.save();
+    ctx.translate(e.x, e.y);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(0, 22, 26, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const toPlayer = Math.atan2(player.y - e.y, player.x - e.x);
+    const windup = e.windupTimer > 0 ? (1 - e.windupTimer / e.windupMax) : 0;
+    const swinging = e.swingTimer > 0 ? (1 - e.swingTimer / e.swingMax) : 0;
+
+    ctx.save();
+    ctx.rotate(toPlayer);
+
+    if (windup > 0) {
+      ctx.strokeStyle = '#ff2a3c';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(16, 0, 22 + windup * 18, -0.9, 0.9);
+      ctx.stroke();
+    }
+
+    const thrust = swinging > 0 ? Math.sin(swinging * Math.PI) * 16 : -windup * 7;
+    ctx.translate(thrust, 0);
+
+    ctx.fillStyle = '#2d0c16';
+    ctx.beginPath();
+    ctx.roundRect(-22, -22, 44, 44, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#ff4d5a';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(-22, -22, 44, 44);
+
+    ctx.fillStyle = '#9b1d2c';
+    ctx.beginPath();
+    ctx.moveTo(-14, -18); ctx.lineTo(-28, -30); ctx.lineTo(-8, -22);
+    ctx.moveTo(-14, 18); ctx.lineTo(-28, 30); ctx.lineTo(-8, 22);
+    ctx.fill();
+
+    ctx.fillStyle = windup > 0 ? '#ffbe0b' : '#ff4d5a';
+    ctx.fillRect(6, -9, 6, 5);
+    ctx.fillRect(6, 4, 6, 5);
+
+    ctx.save();
+    let armAngle = 0.25;
+    if (windup > 0) armAngle = -1.25 * windup;
+    else if (swinging > 0) armAngle = -1.25 + swinging * 2.5;
+    ctx.translate(10, 12);
+    ctx.rotate(armAngle);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(0, -3, 18, 6);
+    ctx.fillStyle = '#ff4d5a';
+    ctx.fillRect(16, -11, 14, 22);
+    ctx.fillStyle = '#ffbe0b';
+    ctx.fillRect(28, -8, 4, 16);
+    ctx.restore();
+
+    ctx.restore();
+
+    ctx.fillStyle = '#110d16';
+    ctx.fillRect(-26, -42, 52, 6);
+    ctx.fillStyle = '#ff2a3c';
+    ctx.fillRect(-26, -42, 52 * Math.max(0, e.hp / e.maxHp), 6);
+
+    ctx.restore();
+  };
+
+  const origUpdate9 = update;
+  update = function(dt){
+    const boss = enemies.find(e => e.kind === 'boss');
+    if (boss && vergilBulletGuardTimer > 0 && bullets.length > 0) {
+      bullets = bullets.filter(b => {
+        const dist = Math.hypot(b.x - boss.x, b.y - boss.y);
+        if (dist < 40) {
+          vergilGuardPulses.push({ x: b.x, y: b.y, r: 6, alpha: 0.9 });
+          spawnSparks(b.x, b.y, '#38bdf8', 5);
+          playHitSound('immune');
+          addFloatingText(boss.x, boss.y - 38, '¡BLOQUEO DE BALAS!', '#38bdf8');
+          return false;
+        }
+        return true;
+      });
+    }
+
+    origUpdate9(dt);
+
+    vergilGuardPulses.forEach(p => { p.r += 75 * dt; p.alpha -= dt * 3.2; });
+    vergilGuardPulses = vergilGuardPulses.filter(p => p.alpha > 0);
+
+    if (state !== 'play' || inventoryOpen || activeDialog) return;
+
+    const now = performance.now();
+    const hurtDirect = (dmg) => {
+      if (now < player.invulnUntil || player.dashTimer > 0) return;
+      player.hp -= dmg;
+      player.invulnUntil = now + 650;
+      playHitSound('damage');
+      spawnSparks(player.x, player.y, '#ff4d5a', 12);
+      if (player.hp <= 0) finishGame(false);
+    };
+
+    enemies.forEach(e => {
+      if (e.kind !== 'heavy_brute') return;
+      const dist = Math.hypot(player.x - e.x, player.y - e.y);
+      const aim = Math.atan2(player.y - e.y, player.x - e.x);
+
+      if (e.windupTimer > 0) {
+        e.windupTimer = Math.max(0, e.windupTimer - dt);
+        if (e.windupTimer === 0) {
+          e.swingMax = 0.55;
+          e.swingTimer = e.swingMax;
+          e.swingCooldown = 1.65;
+          playHitSound('melee');
+          spawnSparks(e.x + Math.cos(aim) * 34, e.y + Math.sin(aim) * 34, '#ff4d5a', 12);
+          if (Math.hypot(player.x - e.x, player.y - e.y) <= 64) {
+            hurtDirect(35);
+            addFloatingText(player.x, player.y - 26, '-35 GOLPE PESADO', '#ff2a3c');
+          }
+        }
+      } else {
+        if (dist > 44 && e.swingTimer <= 0) {
+          e.x = clampX(e.x + Math.cos(aim) * e.speed * dt);
+          e.y = clampY(e.y + Math.sin(aim) * e.speed * dt);
+        }
+        if (dist <= 56 && (e.swingCooldown ?? 0) <= 0 && e.swingTimer <= 0) {
+          e.windupMax = 0.75;
+          e.windupTimer = e.windupMax;
+          addFloatingText(e.x, e.y - 48, '¡CARGA LENTA (35 DMG)!', '#ffbe0b');
+        }
+      }
+    });
+
+    if (boss) {
+      if (vergilBulletGuardTimer > 0) {
+        vergilBulletGuardTimer = Math.max(0, vergilBulletGuardTimer - dt);
+        if (vergilBulletGuardTimer === 0) {
+          addFloatingText(boss.x, boss.y - 44, '¡DEFENSA CAÍDA, ATACA!', '#4cc9f0');
+        }
+      } else {
+        vergilBulletGuardCooldown -= dt;
+        if (vergilBulletGuardCooldown <= 0) {
+          vergilBulletGuardTimer = 2.4;
+          vergilBulletGuardCooldown = 7.5;
+          addFloatingText(boss.x, boss.y - 44, '¡ESCUDO DE ESPADAS (2.4s)!', '#38bdf8');
+          playDashSound();
+        }
+      }
+
+      eTickAggro(boss, dt);
+    }
+  };
+
+  function eTickAggro(boss, dt){
+    boss.cdJudgement = (boss.cdJudgement ?? 3.5) - dt * 0.35;
+    boss.cdRapid = (boss.cdRapid ?? 2.4) - dt * 0.35;
+    boss.cdSwords = (boss.cdSwords ?? 1.8) - dt * 0.35;
+  }
+
+  const origDraw9 = draw;
+  draw = function(){
+    origDraw9();
+    if (state !== 'play') return;
+
+    ctx.save();
+    vergilGuardPulses.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    const boss = enemies.find(e => e.kind === 'boss');
+    if (boss && vergilBulletGuardTimer > 0) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 12px Courier New';
+      ctx.fillText(`BALAS BLOQUEADAS: ${vergilBulletGuardTimer.toFixed(1)}s`, 280, 118);
+    }
+    ctx.restore();
+  };
+})();
+</script>
+
+<script>
+// ===== v10: Jefe Final DANTE (Undertale + Combate con Rebellion & Ebony/Ivory), Animaciones [Q], Daño por Nivel y DPS en Inventario =====
+(function(){
+  ROOMS.push({
+    name: 'Habitación 6: Salón Carmesí de Dante',
+    wallTop: '#1c080f',
+    wallSide: '#12050a',
+    floorBase: '#240b14',
+    floorAlt: '#2f0f1b',
+    trim: '#ff2a4b',
+    portalColor: 'purple',
+    decor: 'altar',
+    enemies: [],
+    pickups: [
+      {
+        x: 245, y: 270, kind: 'note', taken: false,
+        title: 'Invitación de Dante',
+        text: '¡Llegaste a la fiesta final, Lady! Primero esquiva mi ritmo con tu corazón negro y luego enfréntame con todo tu arsenal.'
+      }
+    ],
+    danteTrigger: { x: 685, y: 270, done: false },
+    portal: { x: 865, y: 270 }
+  });
+
+  WALLS.push([
+    R(290, 145, 22, 65),
+    R(290, 330, 22, 65)
+  ]);
+  CHESTS.push([
+    { x: 185, y: 145, heal: true }
+  ]);
+
+  const WEAPON_SPECIAL_DESC = {
+    pistols: 'Gun Kata: gira disparando 20 balas en doble espiral luminosa.',
+    blade: 'Tajo Carmesí Dimensional: triple arco de energía roja (destruye proyectiles).',
+    shotgun: 'Explosión Incendiaria: cono gigante de fuego + 13 perdigones que queman.',
+    scythe: 'Eclipse Segador: hoz espectral violeta 360° que cura +18 HP.',
+    smg: 'Fiesta de Confeti: 3 oleadas rápidas multicolores que ralentizan enemigos.'
+  };
+
+  function getLevelDamageMult() {
+    return 1 + roomIndex * 0.20;
+  }
+
+  function getScaledWeaponDamage(w) {
+    return Math.round(w.damage * getLevelDamageMult());
+  }
+
+  function getWeaponStats(w) {
+    const mult = getLevelDamageMult();
+    const perHit = getScaledWeaponDamage(w);
+    const pellets = w.pellets || 1;
+    const perAttack = perHit * pellets;
+    const attacksPerSec = 1000 / w.cooldownMs;
+    const burstDPS = Math.round(perAttack * attacksPerSec);
+    let sustainedDPS = burstDPS;
+    if (w.type === 'gun') {
+      const cycleSec = (w.magSize * w.cooldownMs + w.reloadMs) / 1000;
+      sustainedDPS = Math.round((perAttack * w.magSize) / cycleSec);
+    }
+    return {
+      mult,
+      perHit,
+      pellets,
+      perAttack,
+      burstDPS,
+      sustainedDPS,
+      cooldownSec: (w.cooldownMs / 1000).toFixed(2)
+    };
+  }
+
+  renderInventory = function() {
+    weaponsList.innerHTML = '';
+    const bonusPct = roomIndex * 20;
+
+    WEAPONS.forEach((w, idx) => {
+      if (!w.unlocked) return;
+      const st = getWeaponStats(w);
+      const btn = document.createElement('button');
+      btn.className = 'weapon-btn' + (idx === player.weaponIndex ? ' equipped' : '');
+      const ammoTag = w.type === 'gun' ? `${w.ammo}/${w.magSize}` : 'Filo';
+      const atkText = st.pellets > 1 ? `${st.perAttack} (${st.perHit}x${st.pellets})` : `${st.perAttack}`;
+      btn.innerHTML = `${idx === player.weaponIndex ? '▶ ' : ''}<strong>${w.name}</strong> [${ammoTag}]<br><span style="color:#ffd166;font-size:0.78rem;">Daño/ataque: ${atkText} • DPS: ${st.sustainedDPS}</span>`;
+      btn.onclick = () => {
+        player.weaponIndex = idx;
+        player.reloadingUntil = 0;
+        renderInventory();
+      };
+      weaponsList.appendChild(btn);
+    });
+
+    const curW = getWeapon();
+    const curSt = getWeaponStats(curW);
+    const detail = document.createElement('div');
+    detail.className = 'weapon-stats-box';
+    const atkDesc = curSt.pellets > 1
+      ? `${curSt.perAttack} daño total (${curSt.perHit} por perdigón × ${curSt.pellets})`
+      : `${curSt.perAttack} daño por golpe/disparo`;
+    const dpsDesc = curW.type === 'gun'
+      ? `${curSt.sustainedDPS} DPS sostenido (${curSt.burstDPS} DPS ráfaga)`
+      : `${curSt.burstDPS} DPS`;
+
+    detail.innerHTML = `
+      <div style="color:#4cc9f0;font-weight:bold;margin-bottom:4px;">ESTADÍSTICAS: ${curW.name}</div>
+      <div>• <strong>Nivel actual:</strong> Habitación ${roomIndex + 1} (<span style="color:#38e08a;">+${bonusPct}% daño por nivel</span>)</div>
+      <div>• <strong>Daño por ataque:</strong> <span style="color:#ffd166;">${atkDesc}</span></div>
+      <div>• <strong>Daño por segundo:</strong> <span style="color:#ff70a6;">${dpsDesc}</span></div>
+      <div>• <strong>Cadencia:</strong> Cada ${curSt.cooldownSec}s ${curW.type === 'gun' ? `| Cargador: ${curW.magSize} | Recarga: ${(curW.reloadMs/1000).toFixed(2)}s` : `| Alcance: ${curW.range}px`}</div>
+      <div>• <strong>Especial [Q]:</strong> ${WEAPON_SPECIAL_DESC[curW.id] || ''}</div>
+    `;
+    weaponsList.appendChild(detail);
+
+    notesList.innerHTML = '';
+    if (notes.length === 0) {
+      notesList.innerHTML = '<p style="color:#8f849c;font-size:0.85rem;">Aún no recoges notas. Pulsa [E] cerca de ellas.</p>';
+    } else {
+      notes.forEach(n => {
+        const div = document.createElement('div');
+        div.className = 'note-item';
+        div.innerHTML = `<strong>${n.title}</strong><br>${n.text}`;
+        notesList.appendChild(div);
+      });
+    }
+  };
+
+  performAttack = function() {
+    if (state !== 'play' || inventoryOpen || activeDialog) return;
+    const now = performance.now();
+    const w = getWeapon();
+    if (now < player.reloadingUntil) return;
+    if (now - player.lastAttack < w.cooldownMs) return;
+
+    const scaledDmg = getScaledWeaponDamage(w);
+
+    if (w.type === 'melee') {
+      player.lastAttack = now;
+      player.slashMax = 0.24;
+      player.slashTimer = player.slashMax;
+      player.slashCombo *= -1;
+      playHitSound('melee');
+      spawnSparks(
+        player.x + Math.cos(player.angle) * 38,
+        player.y + Math.sin(player.angle) * 38,
+        w.color || '#ff4d5a',
+        9
+      );
+      enemies.forEach(e => {
+        const dist = Math.hypot(e.x - player.x, e.y - player.y);
+        const ang = Math.atan2(e.y - player.y, e.x - player.x);
+        const diff = Math.abs(Math.atan2(Math.sin(ang - player.angle), Math.cos(ang - player.angle)));
+        if (dist <= w.range + 24 && diff < 1.25) {
+          damageEnemy(e, scaledDmg, 'melee');
+        }
+      });
+      enemies = enemies.filter(e => e.hp > 0);
+      return;
+    }
+
+    if (w.ammo <= 0) {
+      startReload();
+      return;
+    }
+    w.ammo--;
+    player.lastAttack = now;
+    playHitSound(w.id === 'shotgun' ? 'shotgun' : 'pistol');
+    const pellets = w.pellets || 1;
+    for (let i = 0; i < pellets; i++) {
+      const spread = pellets > 1 ? (i - (pellets - 1) / 2) * 0.15 : (Math.random() - 0.5) * 0.04;
+      const a = player.angle + spread;
+      const mx = player.x + Math.cos(a) * 24;
+      const my = player.y + Math.sin(a) * 24;
+      bullets.push({
+        x: mx,
+        y: my,
+        vx: Math.cos(a) * w.bulletSpeed,
+        vy: Math.sin(a) * w.bulletSpeed,
+        damage: scaledDmg,
+        color: w.color,
+        kind: w.id
+      });
+    }
+    spawnSparks(
+      player.x + Math.cos(player.angle) * 26,
+      player.y + Math.sin(player.angle) * 26,
+      w.color,
+      4
+    );
+    if (w.ammo === 0) {
+      startReload();
+    }
+  };
+
+  let specialAnims = [];
+  let confettiParticles = [];
+  let smgBurstWaves = [];
+
+  special = function() {
+    const now = performance.now();
+    const w = getWeapon();
+    if (state !== 'play' || inventoryOpen || activeDialog || now < specialReady) return;
+    specialReady = now + 6000;
+
+    const a = player.angle;
+    const scaledDmg = getScaledWeaponDamage(w);
+
+    if (w.id === 'pistols') {
+      specialAnims.push({ kind: 'pistols', t: 0, max: 0.45, x: player.x, y: player.y, angle: a });
+      for (let i = 0; i < 10; i++) {
+        shoot(i * (Math.PI / 5), w, Math.round(scaledDmg * 1.15));
+      }
+      setTimeout(() => {
+        if (state === 'play') {
+          for (let i = 0; i < 10; i++) {
+            shoot(i * (Math.PI / 5) + Math.PI / 10, w, Math.round(scaledDmg * 1.15));
+          }
+          playHitSound('pistol');
+        }
+      }, 160);
+      playHitSound('pistol');
+      addFloatingText(player.x, player.y - 34, '¡GUN KATA!', '#ffd166');
+    } else if (w.id === 'blade') {
+      specialAnims.push({ kind: 'blade', t: 0, max: 0.42, x: player.x, y: player.y, angle: a });
+      const rad = 140;
+      enemies.forEach(e => {
+        if (Math.hypot(e.x - player.x, e.y - player.y) < rad) {
+          damageEnemy(e, Math.round(scaledDmg * 1.75), 'special');
+        }
+      });
+      fireballs = fireballs.filter(f => Math.hypot(f.x - player.x, f.y - player.y) > rad);
+      playHitSound('melee');
+      addFloatingText(player.x, player.y - 34, '¡TAJO CARMESÍ!', '#ff4d5a');
+    } else if (w.id === 'shotgun') {
+      specialAnims.push({ kind: 'shotgun', t: 0, max: 0.42, x: player.x, y: player.y, angle: a });
+      player.x = clampX(player.x - Math.cos(a) * 18);
+      player.y = clampY(player.y - Math.sin(a) * 18);
+      collide(player, player.r);
+      for (let i = -6; i <= 6; i++) {
+        shoot(a + i * 0.068, w, Math.round(scaledDmg * 1.3));
+      }
+      enemies.forEach(e => {
+        const dist = Math.hypot(e.x - player.x, e.y - player.y);
+        const ang = Math.atan2(e.y - player.y, e.x - player.x);
+        const diff = Math.abs(Math.atan2(Math.sin(ang - a), Math.cos(ang - a)));
+        if (dist < 175 && diff < 0.72) {
+          e.burn = 3.0;
+        }
+      });
+      playHitSound('shotgun');
+      addFloatingText(player.x, player.y - 34, '¡EXPLOSIÓN INFERNAL!', '#ff9e00');
+    } else if (w.id === 'scythe') {
+      specialAnims.push({ kind: 'scythe', t: 0, max: 0.54, x: player.x, y: player.y, angle: a });
+      const rad = 172;
+      enemies.forEach(e => {
+        if (Math.hypot(e.x - player.x, e.y - player.y) < rad) {
+          damageEnemy(e, Math.round(scaledDmg * 1.7), 'special');
+        }
+      });
+      fireballs = fireballs.filter(f => Math.hypot(f.x - player.x, f.y - player.y) > rad);
+      player.hp = Math.min(player.maxHp, player.hp + 18);
+      playHitSound('melee');
+      addFloatingText(player.x, player.y - 34, '¡ECLIPSE SEGADOR +18 HP!', '#c77dff');
+    } else if (w.id === 'smg') {
+      specialAnims.push({ kind: 'smg', t: 0, max: 0.55, x: player.x, y: player.y, angle: a });
+      smgBurstWaves.push({ wavesLeft: 3, timer: 0, dmg: Math.round(scaledDmg * 1.25), weapon: w });
+      for (let i = 0; i < 28; i++) {
+        const ca = a + (Math.random() - 0.5) * 1.05;
+        const spd = 160 + Math.random() * 240;
+        confettiParticles.push({
+          x: player.x + Math.cos(a) * 18,
+          y: player.y + Math.sin(a) * 18,
+          vx: Math.cos(ca) * spd,
+          vy: Math.sin(ca) * spd,
+          life: 0.65,
+          maxLife: 0.65,
+          color: PARTY[i % 4],
+          rot: Math.random() * 6.28
+        });
+      }
+      playHitSound('shotgun');
+      addFloatingText(player.x, player.y - 34, '¡FIESTA DE CONFETI!', '#ff70a6');
+    }
+
+    enemies = enemies.filter(e => e.hp > 0);
+  };
+
+  let currentUndertaleBoss = 'vergil';
+  let danteSoulSlashes = [];
+  let danteSlashSpawn = 0;
+  let danteRedSlashes = [];
+  let danteGunBullets = [];
+  let danteAfterimages = [];
+  let danteStingers = [];
+
+  const origStartIntro10 = startIntro;
+  startIntro = function() {
+    ROOMS[5].danteTrigger.done = false;
+    currentUndertaleBoss = 'vergil';
+    origStartIntro10();
+  };
+
+  const origLoad10 = loadRoom;
+  loadRoom = function(i) {
+    origLoad10(i);
+    specialAnims = [];
+    confettiParticles = [];
+    smgBurstWaves = [];
+    danteRedSlashes = [];
+    danteGunBullets = [];
+    danteAfterimages = [];
+    danteStingers = [];
+    if (i === 5) {
+      ROOMS[5].danteTrigger.done = false;
+    }
+  };
+
+  const origStartUndertale = startUndertaleFight;
+  startUndertaleFight = function() {
+    origStartUndertale();
+    danteSoulSlashes = [];
+    danteSlashSpawn = 0.6;
+    if (currentUndertaleBoss === 'dante') {
+      soulTimer = 10.5;
+    }
+  };
+
+  const origInteract10 = interact;
+  interact = function() {
+    if (!activeDialog && state === 'play' && !inventoryOpen) {
+      const r = ROOMS[roomIndex];
+      if (r.danteTrigger && !r.danteTrigger.done && Math.hypot(r.danteTrigger.x - player.x, r.danteTrigger.y - player.y) < 95) {
+        r.danteTrigger.done = true;
+        currentUndertaleBoss = 'dante';
+        showDialog(
+          'Dante',
+          '¡Hey, cumpleañera! Llegaste lejos. Primero aguanta el compás de Ebony, Ivory y Rebellion con tu corazón negro.',
+          startUndertaleFight
+        );
+        return;
+      }
+
+      if (r.portal && Math.hypot(r.portal.x - player.x, r.portal.y - player.y) < 68) {
+        if (r.danteTrigger && !r.danteTrigger.done && enemies.length === 0) {
+          showDialog('Dante', '¡Ey! Antes de cruzar el último portal, acércate y dame mi combate de cumpleaños.');
+          return;
+        }
+      }
+    }
+    origInteract10();
+  };
+
+  function drawRebellion(len) {
+    poly('#1e1b18', [[-11, -2.5], [2, -2.5], [2, 2.5], [-11, 2.5]]);
+    poly('#cbd5e1', [[0, -9], [6, -4], [6, 4], [0, 9], [-2, 0]]);
+    poly('#64748b', [[1, -11], [8, -7], [5, -3]]);
+    poly('#64748b', [[1, 11], [8, 7], [5, 3]]);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(2, -3, 2, 2);
+    ctx.fillRect(2, 1, 2, 2);
+    poly('#cbd5e1', [[6, -5.5], [len * 0.72, -5.5], [len, 0], [len * 0.72, 5.5], [6, 5.5]]);
+    poly('#475569', [[7, -2], [len * 0.65, -2], [len * 0.85, 0], [len * 0.65, 2], [7, 2]]);
+    poly('#ff2a4b', [[9, -0.8], [len - 5, 0], [9, 0.8]]);
+  }
+
+  function drawDanteSprite(x, y, mode, facingAngle, swingNorm, scale = 1) {
+    const t = animTime;
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 3.4) * 2);
+    ctx.scale(scale, scale);
+
+    poly('rgba(0,0,0,0.55)', [[-23, 23], [0, 17], [23, 23], [0, 29]]);
+
+    if (mode === 'guns') {
+      ctx.save();
+      ctx.translate(-4, -4);
+      ctx.rotate(-2.2);
+      drawRebellion(38);
+      ctx.restore();
+    }
+
+    const sway = Math.sin(t * 4.5) * 5;
+    poly('#7f1d1d', [[-16, -8], [16, -8], [26 + sway, 28], [10, 22], [0 + sway, 31], [-10, 22], [-26 + sway, 28]]);
+    poly('#dc2626', [[-14, -7], [-7, -7], [-12, 23], [-21 + sway * 0.7, 25]]);
+    poly('#dc2626', [[7, -7], [14, -7], [21 + sway * 0.7, 25], [12, 23]]);
+
+    poly('#18181b', [[-9, -8], [9, -8], [8, 14], [-8, 14]]);
+    poly('#94a3b8', [[-3, -7], [0, 2], [3, -7], [1.5, -7], [0, -1], [-1.5, -7]]);
+    poly('#ef4444', [[0, 1], [2.5, 4], [0, 7], [-2.5, 4]]);
+    poly('#27272a', [[-10, 9], [10, 9], [9, 13], [-9, 13]]);
+    poly('#cbd5e1', [[-3, 8.5], [3, 8.5], [3, 13.5], [-3, 13.5]]);
+
+    poly('#b91c1c', [[-12, -11], [-5, -14], [-4, -4], [-11, -3]]);
+    poly('#b91c1c', [[12, -11], [5, -14], [4, -4], [11, -3]]);
+
+    poly('#f1d5c2', [[-7, -22], [7, -22], [5, -11], [0, -8], [-5, -11]]);
+    poly('#f8fafc', [[-13, -22], [-8, -28], [0, -29], [9, -28], [13, -21], [11, -13], [6, -18], [0, -20], [-6, -18], [-11, -13]]);
+    poly('#cbd5e1', [[-6, -24], [-2, -14], [-7, -15]]);
+    poly('#cbd5e1', [[6, -24], [2, -14], [7, -15]]);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-5, -18, 3.2, 2.5);
+    ctx.fillRect(2, -18, 3.2, 2.5);
+
+    if (mode === 'guns') {
+      ctx.save();
+      ctx.rotate(facingAngle);
+      poly('#111827', [[9, -12], [24, -12], [24, -8], [9, -8]]);
+      poly('#4b5563', [[9, -11], [14, -11], [14, -8], [9, -8]]);
+      poly('#f8fafc', [[9, 8], [24, 8], [24, 12], [9, 12]]);
+      poly('#94a3b8', [[9, 8], [14, 8], [14, 11], [9, 11]]);
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.translate(Math.cos(facingAngle) * 12, 3 + Math.sin(facingAngle) * 7);
+      if (swingNorm !== null) {
+        ctx.rotate(facingAngle - 1.55 + swingNorm * 3.1);
+        drawRebellion(48);
+        ctx.strokeStyle = '#ff2a4b';
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 50, -1.25, 0.35);
+        ctx.stroke();
+      } else {
+        ctx.rotate(facingAngle + 0.35);
+        drawRebellion(44);
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  const origDrawDemon10 = drawDemonEnemy;
+  drawDemonEnemy = function(e) {
+    if (e.kind !== 'dante_boss') return origDrawDemon10(e);
+
+    danteAfterimages.forEach(ai => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ai.alpha * 0.45);
+      ctx.translate(ai.x, ai.y);
+      poly('#dc2626', [[-13, -14], [13, -14], [17, 19], [-17, 19]]);
+      poly('#f8fafc', [[-7, -23], [7, -23], [0, -10]]);
+      ctx.restore();
+    });
+
+    glow(e.x, e.y, 64, e.danteMode === 'guns' ? 'rgba(255, 190, 11, 0.45)' : 'rgba(255, 42, 75, 0.6)');
+    const a = Math.atan2(player.y - e.y, player.x - e.x);
+    const sw = e.swingTimer > 0 ? (1 - e.swingTimer / e.swingMax) : null;
+    drawDanteSprite(e.x, e.y, e.danteMode || 'sword', e.danteSpinAngle ?? a, sw, 1);
+
+    ctx.save();
+    ctx.fillStyle = '#000';
+    ctx.fillRect(280, 78, 400, 11);
+    ctx.fillStyle = '#ff2a4b';
+    ctx.fillRect(280, 78, 400 * Math.max(0, e.hp / e.maxHp), 11);
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(280, 78, 400, 11);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 13px Courier New';
+    ctx.fillText(e.danteBanner || 'DANTE: ¡REBELLION & EBONY/IVORY!', 335, 105);
+    ctx.restore();
+  };
+
+  const origAbility10 = ability;
+  ability = function(e, dt) {
+    if (e.kind !== 'dante_boss') return origAbility10(e, dt);
+
+    e.cdStinger = (e.cdStinger ?? 3.6) - dt;
+    e.cdRedWave = (e.cdRedWave ?? 2.3) - dt;
+    e.cdGunBurst = (e.cdGunBurst ?? 1.5) - dt;
+    e.cdRainStorm = (e.cdRainStorm ?? 6.2) - dt;
+    e.cdAcrobaticDash = (e.cdAcrobaticDash ?? 2.9) - dt;
+
+    const d = Math.hypot(player.x - e.x, player.y - e.y);
+    const a = Math.atan2(player.y - e.y, player.x - e.x);
+
+    if (Math.random() < 0.22) {
+      danteAfterimages.push({ x: e.x, y: e.y, alpha: 0.65 });
+    }
+
+    if (e.rainTimer > 0) {
+      e.rainTimer -= dt;
+      e.danteMode = 'guns';
+      e.danteSpinAngle = (e.danteSpinAngle || 0) + dt * 13;
+      e.rainFire -= dt;
+      if (e.rainFire <= 0) {
+        e.rainFire = 0.085;
+        [0, Math.PI].forEach((off, idx) => {
+          const ang = e.danteSpinAngle + off;
+          danteGunBullets.push({
+            x: e.x + Math.cos(ang) * 20,
+            y: e.y + Math.sin(ang) * 20,
+            vx: Math.cos(ang) * 330,
+            vy: Math.sin(ang) * 330,
+            ivory: idx % 2 === 1
+          });
+        });
+        playHitSound('pistol');
+      }
+      return;
+    } else {
+      e.danteSpinAngle = null;
+    }
+
+    if (e.acroDash > 0) {
+      e.acroDash -= dt;
+      e.x = clampX(e.x + e.avx * dt);
+      e.y = clampY(e.y + e.avy * dt);
+      e.acroShot = (e.acroShot ?? 0) - dt;
+      if (e.acroShot <= 0) {
+        e.acroShot = 0.14;
+        const ivory = Math.random() < 0.5;
+        danteGunBullets.push({
+          x: e.x + Math.cos(a) * 18,
+          y: e.y + Math.sin(a) * 18,
+          vx: Math.cos(a) * 380,
+          vy: Math.sin(a) * 380,
+          ivory
+        });
+        playHitSound('pistol');
+      }
+      return;
+    }
+
+    if (e.hold > 0) {
+      e.hold -= dt;
+      e.x = e.hx;
+      e.y = e.hy;
+      return;
+    }
+
+    if (e.cdStinger <= 0) {
+      e.cdStinger = 6.2;
+      e.danteMode = 'sword';
+      e.danteBanner = 'DANTE: ¡STINGER CON REBELLION!';
+      e.hold = 0.62;
+      e.hx = e.x;
+      e.hy = e.y;
+      const distDash = Math.min(310, d + 135);
+      danteStingers.push({
+        e,
+        x1: e.x, y1: e.y,
+        x2: clampX(e.x + Math.cos(a) * distDash),
+        y2: clampY(e.y + Math.sin(a) * distDash),
+        t: 0,
+        hit: false
+      });
+      addFloatingText(e.x, e.y - 45, '¡STINGER!', '#ff2a4b');
+      playDashSound();
+    } else if (e.cdRainStorm <= 0) {
+      e.cdRainStorm = 8.8;
+      e.danteMode = 'guns';
+      e.danteBanner = 'DANTE: ¡RAIN STORM (EBONY & IVORY)!';
+      e.rainTimer = 1.25;
+      e.rainFire = 0;
+      addFloatingText(e.x, e.y - 45, '¡RAIN STORM!', '#ffd166');
+    } else if (e.cdRedWave <= 0) {
+      e.cdRedWave = 3.2;
+      e.danteMode = 'sword';
+      e.danteBanner = 'DANTE: ¡CORTES ROJOS DE REBELLION!';
+      e.swingMax = 0.34;
+      e.swingTimer = e.swingMax;
+      [-0.25, 0, 0.25].forEach(off => {
+        const ang = a + off;
+        danteRedSlashes.push({
+          x: e.x + Math.cos(ang) * 24,
+          y: e.y + Math.sin(ang) * 24,
+          ang,
+          vx: Math.cos(ang) * 335,
+          vy: Math.sin(ang) * 335,
+          life: 2.2
+        });
+      });
+      playHitSound('melee');
+      addFloatingText(e.x, e.y - 44, '¡DRIVE ROJO!', '#ff4d5a');
+    } else if (e.cdAcrobaticDash <= 0) {
+      e.cdAcrobaticDash = 3.8;
+      e.danteMode = 'guns';
+      e.danteBanner = 'DANTE: ¡GUNSLINGER ACROBÁTICO!';
+      const side = Math.random() < 0.5 ? 1 : -1;
+      const perp = a + side * Math.PI / 2;
+      e.acroDash = 0.42;
+      e.avx = Math.cos(perp) * 340;
+      e.avy = Math.sin(perp) * 340;
+      e.acroShot = 0;
+      playDashSound();
+    } else if (e.cdGunBurst <= 0) {
+      e.cdGunBurst = 2.0;
+      e.danteMode = 'guns';
+      e.danteBanner = 'DANTE: ¡EBONY & IVORY!';
+      [-0.20, -0.07, 0.07, 0.20].forEach((off, idx) => {
+        const ang = a + off;
+        danteGunBullets.push({
+          x: e.x + Math.cos(ang) * 20,
+          y: e.y + Math.sin(ang) * 20,
+          vx: Math.cos(ang) * 370,
+          vy: Math.sin(ang) * 370,
+          ivory: idx % 2 === 1
+        });
+      });
+      playHitSound('pistol');
+    } else {
+      const desired = 195;
+      let radial = 0;
+      if (d > desired + 35) radial = 1;
+      else if (d < desired - 45) radial = -0.7;
+      const strafe = a + Math.PI / 2;
+      const vx = (Math.cos(a) * radial + Math.cos(strafe) * 0.65) * e.speed;
+      const vy = (Math.sin(a) * radial + Math.sin(strafe) * 0.65) * e.speed;
+      e.x = clampX(e.x + vx * dt);
+      e.y = clampY(e.y + vy * dt);
+
+      if (d < 64 && e.swingCooldown <= 0) {
+        e.danteMode = 'sword';
+        e.swingMax = 0.34;
+        e.swingTimer = e.swingMax;
+        e.swingCooldown = 1.05;
+        playHitSound('melee');
+        if (performance.now() >= player.invulnUntil && player.dashTimer <= 0) {
+          hurt(16);
+        }
+      }
+    }
+  };
+
+  const origUpdate10 = update;
+  update = function(dt) {
+    const before10 = state;
+    origUpdate10(dt);
+
+    if (before10 === 'undertale' && state === 'play' && currentUndertaleBoss === 'dante') {
+      enemies = enemies.filter(e => e.kind !== 'boss');
+      enemies.push(createEnemy({
+        x: 700, y: 270, maxHp: 820, speed: 105,
+        kind: 'dante_boss', vuln: 'both', attackStyle: 'melee', phase: 0
+      }));
+      danteSoulSlashes = [];
+      showDialog('Dante', '¡Buenos reflejos, Lady! Ahora sí: ¡Rebellion, Ebony y Ivory contra todas tus armas! ¡A celebrar!');
+      return;
+    }
+
+    if (state === 'undertale' && currentUndertaleBoss === 'dante') {
+      danteSlashSpawn -= dt;
+      if (danteSlashSpawn <= 0) {
+        danteSlashSpawn = 1.05;
+        const horiz = Math.random() < 0.5;
+        if (horiz) {
+          const sy = heartBox.y + 24 + Math.random() * (heartBox.h - 48);
+          danteSoulSlashes.push({
+            x1: heartBox.x + 6, y1: sy,
+            x2: heartBox.x + heartBox.w - 6, y2: sy,
+            t: 0, hit: false
+          });
+        } else {
+          const sx = heartBox.x + 24 + Math.random() * (heartBox.w - 48);
+          danteSoulSlashes.push({
+            x1: sx, y1: heartBox.y + 6,
+            x2: sx, y2: heartBox.y + heartBox.h - 6,
+            t: 0, hit: false
+          });
+        }
+      }
+
+      const now = performance.now();
+      danteSoulSlashes.forEach(sl => {
+        sl.t += dt;
+        if (sl.t >= 0.62 && !sl.hit) {
+          sl.hit = true;
+          playHitSound('melee');
+          if (segDist(soul, sl) < 16 && now > player.invulnUntil) {
+            player.hp -= 12;
+            player.invulnUntil = now + 550;
+            playHitSound('damage');
+            if (player.hp <= 0) finishGame(false);
+          }
+        }
+      });
+      danteSoulSlashes = danteSoulSlashes.filter(sl => sl.t < 0.95);
+      return;
+    }
+
+    specialAnims.forEach(sa => {
+      sa.t += dt;
+      sa.x = player.x;
+      sa.y = player.y;
+    });
+    specialAnims = specialAnims.filter(sa => sa.t < sa.max);
+
+    confettiParticles.forEach(cp => {
+      cp.x += cp.vx * dt;
+      cp.y += cp.vy * dt;
+      cp.vx *= 0.96;
+      cp.vy *= 0.96;
+      cp.rot += dt * 10;
+      cp.life -= dt;
+    });
+    confettiParticles = confettiParticles.filter(cp => cp.life > 0);
+
+    danteAfterimages.forEach(ai => { ai.alpha -= dt * 2.8; });
+    danteAfterimages = danteAfterimages.filter(ai => ai.alpha > 0);
+
+    if (state !== 'play' || inventoryOpen || activeDialog) return;
+
+    smgBurstWaves.forEach(bw => {
+      bw.timer -= dt;
+      if (bw.timer <= 0 && bw.wavesLeft > 0) {
+        bw.wavesLeft--;
+        bw.timer = 0.14;
+        const a = player.angle;
+        for (let i = -4; i <= 4; i++) {
+          shoot(a + i * 0.055, bw.weapon, bw.dmg);
+        }
+        playHitSound('pistol');
+      }
+    });
+    smgBurstWaves = smgBurstWaves.filter(bw => bw.wavesLeft > 0);
+
+    const hurtOK = () => performance.now() >= player.invulnUntil && player.dashTimer <= 0;
+
+    if (enemies.some(e => e.kind === 'dante_boss')) {
+      gemT -= dt;
+      if (gemT <= 0 && gems.length < 3) {
+        gemT = 5.8;
+        gems.push({ x: 140 + Math.random() * 680, y: 180 + Math.random() * 190 });
+      }
+    } else {
+      danteRedSlashes = [];
+      danteGunBullets = [];
+      danteStingers = [];
+    }
+
+    danteStingers.forEach(st => {
+      st.t += dt;
+      if (st.t >= 0.62 && !st.hit) {
+        st.hit = true;
+        playHitSound('melee');
+        spawnSparks(st.x2, st.y2, '#ff2a4b', 14);
+        if (segDist(player, st) < 34 && hurtOK()) {
+          hurt(24);
+          addFloatingText(player.x, player.y - 26, '-24 STINGER', '#ff2a4b');
+        }
+        st.e.x = st.e.hx = st.x2;
+        st.e.y = st.e.hy = st.y2;
+        st.e.swingMax = 0.35;
+        st.e.swingTimer = st.e.swingMax;
+      }
+    });
+    danteStingers = danteStingers.filter(st => st.t < 1.0);
+
+    danteRedSlashes.forEach(rs => {
+      rs.x += rs.vx * dt;
+      rs.y += rs.vy * dt;
+      rs.life -= dt;
+      if (Math.hypot(rs.x - player.x, rs.y - player.y) < 26 && hurtOK()) {
+        hurt(16);
+        rs.dead = true;
+      }
+    });
+    danteRedSlashes = danteRedSlashes.filter(rs =>
+      !rs.dead && rs.life > 0 && rs.x > 46 && rs.x < 914 && rs.y > 70 && rs.y < 480 && !inWall(rs)
+    );
+
+    danteGunBullets.forEach(gb => {
+      gb.x += gb.vx * dt;
+      gb.y += gb.vy * dt;
+      if (Math.hypot(gb.x - player.x, gb.y - player.y) < 18 && hurtOK()) {
+        hurt(10);
+        gb.dead = true;
+      }
+    });
+    danteGunBullets = danteGunBullets.filter(gb =>
+      !gb.dead && gb.x > 46 && gb.x < 914 && gb.y > 70 && gb.y < 480 && !inWall(gb)
+    );
+  };
+
+  const origDraw10 = draw;
+  draw = function() {
+    if (state === 'undertale' && currentUndertaleBoss === 'dante') {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#090306';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (loadedImages.dante) {
+        ctx.drawImage(loadedImages.dante, 420, 45, 120, 140);
+      } else {
+        drawDanteSprite(480, 110, 'guns', Math.PI / 2, null, 1.8);
+      }
+
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 16px Courier New';
+      ctx.textAlign = 'center';
+      ctx.fillText(`DUELO DE DANTE — Esquiva Ebony, Ivory y Rebellion (${Math.ceil(soulTimer)}s)`, 480, 195);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = '#190a10';
+      ctx.fillRect(heartBox.x, heartBox.y, heartBox.w, heartBox.h);
+      ctx.strokeStyle = '#ff4d5a';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(heartBox.x, heartBox.y, heartBox.w, heartBox.h);
+
+      soulBullets.forEach((b, idx) => {
+        ctx.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#94a3b8';
+        ctx.strokeStyle = '#ff2a4b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      danteSoulSlashes.forEach(sl => {
+        if (!sl.hit) {
+          line(sl.x1, sl.y1, sl.x2, sl.y2, 'rgba(255,42,75,0.45)', 12);
+          line(sl.x1, sl.y1, sl.x2, sl.y2, '#ffd166', 1.5);
+        } else {
+          line(sl.x1, sl.y1, sl.x2, sl.y2, '#ff2a4b', 18);
+          line(sl.x1, sl.y1, sl.x2, sl.y2, '#ffffff', 4);
+        }
+      });
+
+      gems.forEach(g => {
+        if (!g.soul) return;
+        const y = g.y + Math.sin(animTime * 4 + g.x) * 3;
+        glow(g.x, y, 22, 'rgba(56,224,138,.6)');
+        poly('#1fbf6b', [[g.x, y - 11], [g.x + 8, y - 2], [g.x, y + 11], [g.x - 8, y - 2]]);
+        poly('#b7ffd8', [[g.x, y - 11], [g.x + 8, y - 2], [g.x, y]]);
+      });
+
+      drawBlackHeart(soul.x, soul.y, 12);
+
+      ctx.fillStyle = '#ff4d5a';
+      ctx.fillRect(330, 462, Math.max(0, (player.hp / player.maxHp) * 300), 18);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(330, 462, 300, 18);
+      return;
+    }
+
+    origDraw10();
+    if (state !== 'play') return;
+
+    ctx.save();
+
+    const r = ROOMS[roomIndex];
+    if (r.danteTrigger && !r.danteTrigger.done) {
+      drawDanteSprite(r.danteTrigger.x, r.danteTrigger.y, 'sword', Math.PI, null, 1);
+      ctx.fillStyle = '#ffd166';
+      ctx.font = 'bold 12px Courier New';
+      ctx.fillText('[E] Dante', r.danteTrigger.x - 28, r.danteTrigger.y - 34);
+    }
+
+    danteStingers.forEach(st => {
+      if (!st.hit) {
+        line(st.x1, st.y1, st.x2, st.y2, 'rgba(255,42,75,0.28)', 56);
+        line(st.x1, st.y1, st.x2, st.y2, '#ff2a4b', 3);
+      } else {
+        line(st.x1, st.y1, st.x2, st.y2, '#ff2a4b', 28);
+        line(st.x1, st.y1, st.x2, st.y2, '#ffffff', 6);
+      }
+    });
+
+    danteRedSlashes.forEach(rs => {
+      ctx.save();
+      ctx.translate(rs.x, rs.y);
+      ctx.rotate(rs.ang);
+      ctx.shadowColor = '#ff2a4b';
+      ctx.shadowBlur = 12;
+      ctx.strokeStyle = '#ff2a4b';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(-8, 0, 22, -1.05, 1.05);
+      ctx.stroke();
+      ctx.strokeStyle = '#fff1f2';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(-6, 0, 20, -0.8, 0.8);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    danteGunBullets.forEach(gb => {
+      ctx.save();
+      ctx.fillStyle = gb.ivory ? '#f8fafc' : '#1f2937';
+      ctx.strokeStyle = gb.ivory ? '#ffd166' : '#ff4d5a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(gb.x, gb.y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    specialAnims.forEach(sa => {
+      const p = sa.t / sa.max;
+      ctx.save();
+      ctx.translate(sa.x, sa.y);
+
+      if (sa.kind === 'pistols') {
+        ctx.rotate(p * Math.PI * 4);
+        ctx.globalAlpha = 1 - p * 0.7;
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26 + p * 48, 0, Math.PI * 1.4);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 20 + p * 36, Math.PI, Math.PI * 2.4);
+        ctx.stroke();
+      } else if (sa.kind === 'blade') {
+        ctx.globalAlpha = 1 - p * 0.65;
+        ctx.rotate(sa.angle + p * Math.PI * 2.5);
+        [75, 105, 135].forEach((rad, i) => {
+          ctx.strokeStyle = i === 1 ? '#fff0f3' : '#ff2a4b';
+          ctx.lineWidth = 7 - i * 1.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, rad * (0.45 + p * 0.65), -1.3 + i * 0.5, 1.3 + i * 0.5);
+          ctx.stroke();
+        });
+      } else if (sa.kind === 'shotgun') {
+        ctx.rotate(sa.angle);
+        ctx.globalAlpha = 1 - p * 0.8;
+        const reach = 55 + p * 170;
+        const grad = ctx.createRadialGradient(20, 0, 8, reach * 0.6, 0, reach);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.35, '#ffbe0b');
+        grad.addColorStop(0.75, '#ff5400');
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(14, 0);
+        ctx.arc(14, 0, reach, -0.62, 0.62);
+        ctx.closePath();
+        ctx.fill();
+      } else if (sa.kind === 'scythe') {
+        ctx.globalAlpha = 1 - p * 0.6;
+        ctx.rotate(p * Math.PI * 3.5);
+        ctx.strokeStyle = '#c77dff';
+        ctx.lineWidth = 14 * (1 - p * 0.5);
+        ctx.beginPath();
+        ctx.arc(0, 0, 45 + p * 125, -0.4, Math.PI * 1.25);
+        ctx.stroke();
+        ctx.strokeStyle = '#38e08a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 32 + p * 60, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (sa.kind === 'smg') {
+        ctx.rotate(sa.angle);
+        ctx.globalAlpha = 1 - p * 0.65;
+        for (let i = 0; i < 4; i++) {
+          ctx.strokeStyle = PARTY[i];
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(24, 0, 18 + p * 75 + i * 14, -0.5, 0.5);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    });
+
+    confettiParticles.forEach(cp => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, cp.life / cp.maxLife);
+      ctx.translate(cp.x, cp.y);
+      ctx.rotate(cp.rot);
+      ctx.fillStyle = cp.color;
+      ctx.fillRect(-4, -2, 8, 4);
+      ctx.restore();
+    });
+
+    ctx.fillStyle = '#38e08a';
+    ctx.font = 'bold 11px Courier New';
+    ctx.fillText(`Nv.${roomIndex + 1} (+${roomIndex * 20}% Daño)`, 695, 60);
+
+    ctx.restore();
+  };
+})();
+</script>
+
+<script>
+// ===== v11: Gemas Rojas, Marilyn Manson tras cada jefe, Checkpoints y Continuar =====
+(function(){
+  const SAVE_KEY = 'cumple_lady_checkpoint_v11';
+  let redGems = 0;
+  let redGemDrops = [];
+  let mansonOffer = null;
+  let lastCheckpoint = null;
+
+  const MANSON_WEAPONS = [
+    {
+      id: 'manson_reaper_shotgun',
+      name: 'Escopeta Crucifijo Carmesí (Manson)',
+      type: 'gun',
+      damage: 28,
+      pellets: 7,
+      magSize: 8,
+      ammo: 8,
+      reloadMs: 1050,
+      cooldownMs: 390,
+      bulletSpeed: 640,
+      color: '#ff2a4b',
+      unlocked: false
+    },
+    {
+      id: 'manson_apocalypse_blade',
+      name: 'Filo del Anticristo Gótico (Manson)',
+      type: 'melee',
+      damage: 78,
+      range: 112,
+      cooldownMs: 250,
+      color: '#ff70a6',
+      unlocked: false
+    },
+    {
+      id: 'manson_eclipse_scythe',
+      name: 'Guadaña Pálida de Medianoche (Manson)',
+      type: 'melee',
+      damage: 95,
+      range: 124,
+      cooldownMs: 360,
+      color: '#c77dff',
+      unlocked: false
+    }
+  ];
+
+  MANSON_WEAPONS.forEach(mw => {
+    if (!WEAPONS.some(w => w.id === mw.id)) {
+      WEAPONS.push(mw);
+    }
+  });
+
+  if (typeof WEAPON_SPECIAL_DESC === 'object') {
+    WEAPON_SPECIAL_DESC.manson_reaper_shotgun = 'Misa Carmesí: descarga 15 proyectiles sangrientos y quema a los demonios cercanos.';
+    WEAPON_SPECIAL_DESC.manson_apocalypse_blade = 'Corte Gótico 360°: onda carmesí que desgarra enemigos y borra proyectiles.';
+    WEAPON_SPECIAL_DESC.manson_eclipse_scythe = 'Requiem Oscuro: eclipse violeta/carmesí que cura +25 HP y castiga en área.';
+  }
+
+  function poly11(c, pts){
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    pts.forEach((p, idx) => idx ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawMarilynMansonSprite(x, y, scale = 1) {
+    const t = animTime;
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 2.6) * 2);
+    ctx.scale(scale, scale);
+
+    poly11('rgba(0,0,0,0.6)', [[-20, 22], [0, 16], [20, 22], [0, 28]]);
+
+    poly11('#110f17', [[-15, -7], [15, -7], [22, 27], [7, 22], [0, 29], [-7, 22], [-22, 27]]);
+    poly11('#272233', [[-16, -13], [-7, -15], [-6, -4], [-14, -3]]);
+    poly11('#272233', [[16, -13], [7, -15], [6, -4], [14, -3]]);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-12, -6); ctx.lineTo(-8, -9);
+    ctx.moveTo(12, -6); ctx.lineTo(8, -9);
+    ctx.stroke();
+
+    poly11('#f3e8e6', [[-7.5, -22], [7.5, -22], [6, -10], [0, -7], [-6, -10]]);
+
+    poly11('#0d0b10', [[-11, -24], [-2, -28], [9, -26], [11, -18], [5, -21], [-2, -21], [-12, -11], [-13, -18]]);
+
+    ctx.fillStyle = '#3b0d24';
+    ctx.beginPath();
+    ctx.ellipse(-3.5, -17, 3.2, 2.2, 0.15, 0, Math.PI * 2);
+    ctx.ellipse(3.5, -17, 3.2, 2.2, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-4.5, -17.5, 2, 1.5);
+    ctx.fillRect(2.5, -17.5, 2, 1.5);
+
+    poly11('#4a0e28', [[-4, -12], [0, -13.5], [4, -12], [2.5, -10], [-2.5, -10]]);
+
+    poly11('#ff2a4b', [[0, -2], [3, 2], [0, 6], [-3, 2]]);
+
+    ctx.restore();
+  }
+
+  const origDrawIntro = drawIntroScene;
+  drawIntroScene = function(slide, t) {
+    if (slide && slide.scene === 'dante') {
+      ctx.fillStyle = '#0c0814';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const img = loadedImages[slide.imgKey];
+      if (img) {
+        ctx.drawImage(img, 170, 28, 620, 340);
+        return;
+      }
+      ctx.save();
+      ctx.translate(210, 36);
+      ctx.fillStyle = '#161121';
+      ctx.fillRect(0, 0, 540, 326);
+      ctx.strokeStyle = '#ff4d5a';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(0, 0, 540, 326);
+      drawLadyDetailed(175, 185, 0, 0, 'pistols', 0, 0.24, 1, 0, false);
+      drawMarilynMansonSprite(365, 185, 1.15);
+      ctx.restore();
+      return;
+    }
+    return origDrawIntro(slide, t);
+  };
+
+  function saveCheckpoint(roomIdx, reasonText = 'Checkpoint guardado') {
+    try {
+      const payload = {
+        roomIndex: roomIdx,
+        hp: player.hp,
+        maxHp: player.maxHp,
+        redGems: redGems,
+        weaponIndex: player.weaponIndex,
+        unlockedWeapons: WEAPONS.filter(w => w.unlocked).map(w => w.id),
+        notes: notes.slice(),
+        vergilDone: !!(ROOMS[2] && ROOMS[2].vergilTrigger && ROOMS[2].vergilTrigger.done),
+        danteDone: !!(ROOMS[5] && ROOMS[5].danteTrigger && ROOMS[5].danteTrigger.done),
+        savedAt: Date.now()
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      lastCheckpoint = payload;
+      refreshContinueButtons();
+      addFloatingText(player.x, player.y - 44, `✓ ${reasonText}`, '#38e08a');
+    } catch (_) {}
+  }
+
+  function loadCheckpointData() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.roomIndex !== 'number') return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function refreshContinueButtons() {
+    const hasSave = !!loadCheckpointData();
+    const btnC = document.getElementById('btn-continue');
+    const btnCE = document.getElementById('btn-continue-end');
+    if (btnC) btnC.style.display = hasSave ? 'inline-block' : 'none';
+    if (btnCE) btnCE.style.display = hasSave ? 'inline-block' : 'none';
+  }
+
+  function continueFromCheckpoint() {
+    const save = loadCheckpointData();
+    if (!save) return;
+    getAudioCtx();
+    menuOverlay.classList.remove('active');
+    endOverlay.classList.remove('active');
+    inventoryOpen = false;
+    invPanel.classList.remove('active');
+    if (activeDialog) {
+      activeDialog = null;
+      dialogBox.classList.remove('active');
+    }
+    state = 'play';
+    player.maxHp = save.maxHp || 100;
+    player.hp = Math.max(25, Math.min(player.maxHp, save.hp ?? player.maxHp));
+    redGems = save.redGems || 0;
+    notes = Array.isArray(save.notes) ? save.notes.slice() : [];
+    const unlockedSet = new Set(save.unlockedWeapons || ['pistols', 'blade']);
+    WEAPONS.forEach(w => {
+      w.unlocked = unlockedSet.has(w.id);
+      if (w.magSize) w.ammo = w.magSize;
+    });
+    player.weaponIndex = Math.min(
+      Math.max(0, save.weaponIndex || 0),
+      Math.max(0, WEAPONS.length - 1)
+    );
+    if (!WEAPONS[player.weaponIndex].unlocked) player.weaponIndex = 0;
+
+    if (ROOMS[2] && ROOMS[2].vergilTrigger) ROOMS[2].vergilTrigger.done = !!save.vergilDone;
+    if (ROOMS[5] && ROOMS[5].danteTrigger) ROOMS[5].danteTrigger.done = !!save.danteDone;
+
+    mansonOffer = null;
+    redGemDrops = [];
+    loadRoom(Math.min(Math.max(0, save.roomIndex), ROOMS.length - 1));
+    showDialog('Checkpoint', `Partida cargada en la Habitación ${roomIndex + 1} • Gemas Rojas: ${redGems}.`);
+  }
+
+  const btnContinue = document.getElementById('btn-continue');
+  if (btnContinue) btnContinue.onclick = continueFromCheckpoint;
+  const btnContinueEnd = document.getElementById('btn-continue-end');
+  if (btnContinueEnd) btnContinueEnd.onclick = continueFromCheckpoint;
+
+  const origStartIntro11 = startIntro;
+  startIntro = function() {
+    redGems = 0;
+    redGemDrops = [];
+    mansonOffer = null;
+    origStartIntro11();
+    refreshContinueButtons();
+  };
+
+  function triggerMansonOffer(bossKind) {
+    if (mansonOffer) return;
+    const targetRoom = Math.min(ROOMS.length - 1, roomIndex + 1);
+    const isFinalBoss = bossKind === 'dante_boss';
+    const weaponPool = isFinalBoss
+      ? ['manson_eclipse_scythe', 'manson_apocalypse_blade', 'manson_reaper_shotgun']
+      : ['manson_apocalypse_blade', 'manson_reaper_shotgun', 'manson_eclipse_scythe'];
+
+    let chosenId = weaponPool.find(id => {
+      const found = WEAPONS.find(w => w.id === id);
+      return found && !found.unlocked;
+    }) || weaponPool[0];
+
+    const weaponObj = WEAPONS.find(w => w.id === chosenId) || WEAPONS[0];
+    const gemCost = isFinalBoss ? 8 : 5;
+    const hpCost = isFinalBoss ? 25 : 20;
+
+    mansonOffer = {
+      x: Math.min(820, Math.max(220, player.x + 95)),
+      y: Math.min(410, Math.max(130, player.y)),
+      weaponId: weaponObj.id,
+      weaponName: weaponObj.name,
+      gemCost,
+      hpCost,
+      nextRoomIndex: targetRoom,
+      isFinalBoss,
+      accepted: false
+    };
+
+    showDialog(
+      'Marilyn Manson',
+      `Felicidades por tumbar al jefe, Lady... Tengo "${weaponObj.name}". Puedo dártela a cambio de ${gemCost} Gemas Rojas, o sacrificar ${hpCost} de tu vida (HP). Acércate y pulsa [E] para elegir.`
+    );
+  }
+
+  function openMansonChoice() {
+    if (!mansonOffer || mansonOffer.accepted) return;
+    const offer = mansonOffer;
+    const canGems = redGems >= offer.gemCost;
+    const canHp = player.hp > offer.hpCost;
+
+    const grantWeaponAndAdvance = (costLabel) => {
+      const w = WEAPONS.find(item => item.id === offer.weaponId);
+      if (w) w.unlocked = true;
+      offer.accepted = true;
+      mansonOffer = null;
+      notes.push({
+        title: `Pacto con Marilyn Manson (${offer.weaponName})`,
+        text: `Obtuviste ${offer.weaponName} pagando ${costLabel}.`
+      });
+      playReloadSound();
+      spawnSparks(player.x, player.y, '#ff2a4b', 18);
+
+      if (offer.isFinalBoss) {
+        saveCheckpoint(roomIndex, 'Victoria Final Guardada');
+        showDialog('Marilyn Manson', `Tu nuevo juguete está listo, Lady (${costLabel}). Ahora disfruta tu cumpleaños en la cima del infierno.`, () => {
+          finishGame(true);
+        });
+      } else {
+        const nextIdx = offer.nextRoomIndex;
+        showDialog('Marilyn Manson', `Un trato oscuro (${costLabel}). Avancemos a la siguiente habitación y guardemos tu progreso.`, () => {
+          loadRoom(nextIdx);
+          saveCheckpoint(nextIdx, `Checkpoint Hab. ${nextIdx + 1}`);
+        });
+      }
+    };
+
+    const refuseAndAdvance = () => {
+      offer.accepted = true;
+      mansonOffer = null;
+      if (offer.isFinalBoss) {
+        saveCheckpoint(roomIndex, 'Victoria Final Guardada');
+        showDialog('Marilyn Manson', 'Sin pactos hoy... pero la noche de cumpleaños es tuya, Lady.', () => {
+          finishGame(true);
+        });
+      } else {
+        const nextIdx = offer.nextRoomIndex;
+        showDialog('Marilyn Manson', 'Nos veremos entre las sombras, Lady. Cruzando a la siguiente sala...', () => {
+          loadRoom(nextIdx);
+          saveCheckpoint(nextIdx, `Checkpoint Hab. ${nextIdx + 1}`);
+        });
+      }
+    };
+
+    if (canGems && canHp) {
+      showDialog(
+        'Marilyn Manson — Elige tu pago',
+        `¿Pagas con ${offer.gemCost} Gemas Rojas (tienes ${redGems})? Pulsa [E] para PAGAR CON GEMAS, o presiona [H] para pagar ${offer.hpCost} HP, o [N] para rechazar.`,
+        () => {
+          if (redGems >= offer.gemCost) {
+            redGems -= offer.gemCost;
+            grantWeaponAndAdvance(`${offer.gemCost} Gemas Rojas`);
+          } else if (player.hp > offer.hpCost) {
+            player.hp -= offer.hpCost;
+            grantWeaponAndAdvance(`${offer.hpCost} HP`);
+          } else {
+            refuseAndAdvance();
+          }
+        }
+      );
+      const onKeyOffer = (ev) => {
+        if (!activeDialog) {
+          window.removeEventListener('keydown', onKeyOffer);
+          return;
+        }
+        const k = ev.key.toLowerCase();
+        if (k === 'h' && player.hp > offer.hpCost) {
+          ev.preventDefault();
+          window.removeEventListener('keydown', onKeyOffer);
+          activeDialog = null;
+          dialogBox.classList.remove('active');
+          player.hp -= offer.hpCost;
+          grantWeaponAndAdvance(`${offer.hpCost} HP`);
+        } else if (k === 'n') {
+          ev.preventDefault();
+          window.removeEventListener('keydown', onKeyOffer);
+          activeDialog = null;
+          dialogBox.classList.remove('active');
+          refuseAndAdvance();
+        }
+      };
+      window.addEventListener('keydown', onKeyOffer);
+    } else if (canGems) {
+      showDialog(
+        'Marilyn Manson',
+        `Tienes ${redGems} Gemas Rojas. Pulsa [E] para dar ${offer.gemCost} Gemas Rojas por "${offer.weaponName}", o [N] para rechazar.`,
+        () => {
+          redGems -= offer.gemCost;
+          grantWeaponAndAdvance(`${offer.gemCost} Gemas Rojas`);
+        }
+      );
+      const onKeyG = (ev) => {
+        if (!activeDialog) { window.removeEventListener('keydown', onKeyG); return; }
+        if (ev.key.toLowerCase() === 'n') {
+          ev.preventDefault();
+          window.removeEventListener('keydown', onKeyG);
+          activeDialog = null;
+          dialogBox.classList.remove('active');
+          refuseAndAdvance();
+        }
+      };
+      window.addEventListener('keydown', onKeyG);
+    } else if (canHp) {
+      showDialog(
+        'Marilyn Manson',
+        `No tienes suficientes Gemas Rojas (${redGems}/${offer.gemCost}). Pulsa [E] para ofrecer ${offer.hpCost} HP por "${offer.weaponName}", o [N] para rechazar.`,
+        () => {
+          player.hp -= offer.hpCost;
+          grantWeaponAndAdvance(`${offer.hpCost} HP`);
+        }
+      );
+      const onKeyH = (ev) => {
+        if (!activeDialog) { window.removeEventListener('keydown', onKeyH); return; }
+        if (ev.key.toLowerCase() === 'n') {
+          ev.preventDefault();
+          window.removeEventListener('keydown', onKeyH);
+          activeDialog = null;
+          dialogBox.classList.remove('active');
+          refuseAndAdvance();
+        }
+      };
+      window.addEventListener('keydown', onKeyH);
+    } else {
+      showDialog(
+        'Marilyn Manson',
+        `Te faltan Gemas Rojas (${redGems}/${offer.gemCost}) y tu vida es muy baja (${player.hp} HP). Pulsa [E] para continuar.`,
+        refuseAndAdvance
+      );
+    }
+  }
+
+  const origInteract11 = interact;
+  interact = function() {
+    if (!activeDialog && state === 'play' && !inventoryOpen && mansonOffer && !mansonOffer.accepted) {
+      if (Math.hypot(mansonOffer.x - player.x, mansonOffer.y - player.y) < 88) {
+        openMansonChoice();
+        return;
+      }
+    }
+
+    const prevRoom = roomIndex;
+    const hadBoss = enemies.some(e => e.kind === 'boss' || e.kind === 'dante_boss');
+    const r = ROOMS[roomIndex];
+    const atPortal = r && r.portal && Math.hypot(r.portal.x - player.x, r.portal.y - player.y) < 68;
+
+    origInteract11();
+
+    if (state === 'play' && roomIndex !== prevRoom && hadBoss) {
+      saveCheckpoint(roomIndex, `Checkpoint Hab. ${roomIndex + 1}`);
+    } else if (state === 'play' && atPortal && enemies.length === 0 && roomIndex + 1 < ROOMS.length && !mansonOffer) {
+      if (roomIndex !== prevRoom) {
+        saveCheckpoint(roomIndex, `Checkpoint Hab. ${roomIndex + 1}`);
+      }
+    }
+  };
+
+  const origFinish11 = finishGame;
+  finishGame = function(victory) {
+    origFinish11(victory);
+    refreshContinueButtons();
+  };
+
+  const origUpdate11 = update;
+  update = function(dt) {
+    const prevEnemies = enemies.map(e => ({
+      x: e.x, y: e.y, hp: e.hp, kind: e.kind
+    }));
+
+    origUpdate11(dt);
+
+    if (state !== 'play') return;
+
+    prevEnemies.forEach(pe => {
+      const stillThere = enemies.some(e => e.kind === pe.kind && Math.hypot(e.x - pe.x, e.y - pe.y) < 45);
+      if (pe.hp > 0 && !stillThere) {
+        const isBoss = pe.kind === 'boss' || pe.kind === 'dante_boss';
+        const dropChance = isBoss ? 1.0 : (pe.kind === 'heavy_brute' ? 0.85 : (pe.kind === 'hell_knight' ? 0.65 : 0.45));
+        if (Math.random() < dropChance) {
+          const count = isBoss ? 4 : (pe.kind === 'heavy_brute' ? 2 : 1);
+          for (let i = 0; i < count; i++) {
+            redGemDrops.push({
+              x: clampX(pe.x + (i - (count - 1) / 2) * 18),
+              y: clampY(pe.y + (Math.random() - 0.5) * 14),
+              value: 1
+            });
+          }
+        }
+        if (isBoss) {
+          triggerMansonOffer(pe.kind);
+        }
+      }
+    });
+
+    redGemDrops = redGemDrops.filter(rg => {
+      if (Math.hypot(rg.x - player.x, rg.y - player.y) <= 28) {
+        redGems += rg.value || 1;
+        playHitSound('hit');
+        addFloatingText(rg.x, rg.y - 12, `+${rg.value || 1} Gema Roja`, '#ff2a4b');
+        return false;
+      }
+      return true;
+    });
+  };
+
+  const origDraw11 = draw;
+  draw = function() {
+    origDraw11();
+    if (state !== 'play') return;
+
+    ctx.save();
+
+    redGemDrops.forEach(rg => {
+      const bobY = rg.y + Math.sin(animTime * 4.5 + rg.x) * 3;
+      glow(rg.x, bobY, 22, 'rgba(255, 42, 75, 0.55)');
+      poly11('#b91c1c', [[rg.x, bobY - 10], [rg.x + 8, bobY - 2], [rg.x, bobY + 10], [rg.x - 8, bobY - 2]]);
+      poly11('#ff758f', [[rg.x, bobY - 10], [rg.x + 8, bobY - 2], [rg.x, bobY]]);
+    });
+
+    if (mansonOffer && !mansonOffer.accepted) {
+      glow(mansonOffer.x, mansonOffer.y, 48, 'rgba(255, 42, 75, 0.45)');
+      drawMarilynMansonSprite(mansonOffer.x, mansonOffer.y, 1.05);
+      ctx.fillStyle = '#ff758f';
+      ctx.font = 'bold 12px Courier New';
+      ctx.fillText('[E] Marilyn Manson', mansonOffer.x - 54, mansonOffer.y - 34);
+    }
+
+    ctx.fillStyle = '#ff4d5a';
+    ctx.font = 'bold 12px Courier New';
+    ctx.fillText(`Gemas Rojas: ${redGems}`, 48, 60);
+
+    ctx.restore();
+  };
+
+  refreshContinueButtons();
+})();
+</script>
+
+<script>
+// ===== v12: Racha de Estilo (D-SSS), Parry/Guardia [F], Cambio Rápido [1-8] y Reinicio de Checkpoint =====
+(function(){
+  const STYLE_TIERS = [
+    { rank: 'D',   min: 0,   label: 'Dismal',            color: '#9e93ad', mult: 1.00 },
+    { rank: 'C',   min: 20,  label: 'Crazy',             color: '#4cc9f0', mult: 1.05 },
+    { rank: 'B',   min: 45,  label: 'Badass',            color: '#38e08a', mult: 1.12 },
+    { rank: 'A',   min: 80,  label: 'Apocalyptic',       color: '#ffd166', mult: 1.20 },
+    { rank: 'S',   min: 125, label: 'Savage',            color: '#ff9e00', mult: 1.30 },
+    { rank: 'SS',  min: 180, label: 'Sick Skills',       color: '#ff4d5a', mult: 1.42 },
+    { rank: 'SSS', min: 250, label: 'Smokin Sexy Style', color: '#ff70a6', mult: 1.55 }
+  ];
+
+  let stylePoints = 0;
+  let lastStyleWeapon = '';
+  let parryWindow = 0;
+  let parryCooldown = 0;
+  let parryFlashes = [];
+
+  function getStyleTier() {
+    let cur = STYLE_TIERS[0];
+    for (const t of STYLE_TIERS) {
+      if (stylePoints >= t.min) cur = t;
+    }
+    return cur;
+  }
+
+  function addStyle(pts, weaponId) {
+    const varietyBonus = (weaponId && weaponId !== lastStyleWeapon) ? 1.45 : 1.0;
+    if (weaponId) lastStyleWeapon = weaponId;
+    stylePoints = Math.min(320, stylePoints + pts * varietyBonus);
+  }
+
+  const btnContinue = document.getElementById('btn-continue');
+  if (btnContinue && btnContinue.parentElement) {
+    const btnClear = document.createElement('button');
+    btnClear.id = 'btn-clear-save';
+    btnClear.textContent = 'BORRAR CHECKPOINT';
+    btnClear.style.display = btnContinue.style.display;
+    btnClear.style.borderColor = '#9e93ad';
+    btnClear.style.color = '#d3c9de';
+    btnClear.onclick = () => {
+      try { localStorage.removeItem('cumple_lady_checkpoint_v11'); } catch (_) {}
+      btnContinue.style.display = 'none';
+      btnClear.style.display = 'none';
+      const btnCE = document.getElementById('btn-continue-end');
+      if (btnCE) btnCE.style.display = 'none';
+    };
+    btnContinue.parentElement.appendChild(btnClear);
+
+    const obs = new MutationObserver(() => {
+      btnClear.style.display = btnContinue.style.display;
+    });
+    obs.observe(btnContinue, { attributes: true, attributeFilter: ['style'] });
+  }
+
+  window.addEventListener('keydown', e => {
+    if (state !== 'play' || inventoryOpen || activeDialog) return;
+    const k = e.key.toLowerCase();
+    if (k >= '1' && k <= '9') {
+      const unlocked = WEAPONS
+        .map((w, idx) => ({ w, idx }))
+        .filter(item => item.w.unlocked);
+      const pick = unlocked[parseInt(k, 10) - 1];
+      if (pick) {
+        player.weaponIndex = pick.idx;
+        player.reloadingUntil = 0;
+        addFloatingText(player.x, player.y - 30, pick.w.name.split(' ')[0], pick.w.color || '#4cc9f0');
+      }
+    } else if (k === 'f' && !e.repeat && parryCooldown <= 0) {
+      parryWindow = 0.28;
+      parryCooldown = 1.15;
+      playDashSound();
+      parryFlashes.push({ x: player.x, y: player.y, r: 28, alpha: 0.9, color: '#ffd166' });
+    }
+  });
+
+  const prevDamageEnemy12 = damageEnemy;
+  damageEnemy = function(e, n, src) {
+    const tier = getStyleTier();
+    const beforeHp = e.hp;
+    prevDamageEnemy12(e, Math.round(n * tier.mult), src);
+    if (e.hp < beforeHp) {
+      const wid = src === 'special' ? 'special' : getWeapon().id;
+      addStyle(e.hp <= 0 ? 22 : 7, wid);
+    }
+  };
+
+  const prevHurt12 = hurt;
+  hurt = function(n) {
+    if (parryWindow > 0 && state === 'play') {
+      parryWindow = 0;
+      parryCooldown = 0.25;
+      player.invulnUntil = performance.now() + 450;
+      addStyle(35, 'parry');
+      playReloadSound();
+      spawnSparks(player.x, player.y, '#ffd166', 16);
+      parryFlashes.push({ x: player.x, y: player.y, r: 54, alpha: 1, color: '#38e08a' });
+      addFloatingText(player.x, player.y - 36, '¡PARRY PERFECTO!', '#ffd166');
+      return;
+    }
+    stylePoints = Math.max(0, stylePoints - 28);
+    prevHurt12(n);
+  };
+
+  const prevLoad12 = loadRoom;
+  loadRoom = function(i) {
+    if (i === 0) stylePoints = 0;
+    parryWindow = 0;
+    parryFlashes = [];
+    prevLoad12(i);
+  };
+
+  const prevUpdate12 = update;
+  update = function(dt) {
+    if (state === 'play' && !inventoryOpen && !activeDialog) {
+      if (parryWindow > 0) {
+        parryWindow = Math.max(0, parryWindow - dt);
+        let reflected = 0;
+        fireballs = fireballs.filter(fb => {
+          if (Math.hypot(fb.x - player.x, fb.y - player.y) < 48) {
+            bullets.push({
+              x: fb.x, y: fb.y,
+              vx: -fb.vx * 1.45, vy: -fb.vy * 1.45,
+              damage: 38, color: '#ffd166', kind: 'parry'
+            });
+            reflected++;
+            return false;
+          }
+          return true;
+        });
+        if (reflected > 0) {
+          addStyle(25 * reflected, 'parry');
+          playReloadSound();
+          addFloatingText(player.x, player.y - 36, '¡DEVUELTO!', '#ffd166');
+        }
+      }
+      if (parryCooldown > 0) parryCooldown = Math.max(0, parryCooldown - dt);
+      stylePoints = Math.max(0, stylePoints - dt * (3.5 + stylePoints * 0.035));
+    }
+
+    parryFlashes.forEach(pf => { pf.r += 80 * dt; pf.alpha -= dt * 3.5; });
+    parryFlashes = parryFlashes.filter(pf => pf.alpha > 0);
+
+    prevUpdate12(dt);
+  };
+
+  const prevDraw12 = draw;
+  draw = function() {
+    prevDraw12();
+    if (state !== 'play') return;
+
+    ctx.save();
+    parryFlashes.forEach(pf => {
+      ctx.globalAlpha = Math.max(0, pf.alpha);
+      ctx.strokeStyle = pf.color;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    if (stylePoints > 2) {
+      const tier = getStyleTier();
+      ctx.fillStyle = 'rgba(11, 8, 16, 0.78)';
+      ctx.fillRect(745, 78, 162, 54);
+      ctx.strokeStyle = tier.color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(745, 78, 162, 54);
+      ctx.fillStyle = tier.color;
+      ctx.font = 'bold 24px Courier New';
+      ctx.fillText(tier.rank, 756, 108);
+      ctx.font = 'bold 10px Courier New';
+      ctx.fillText(tier.label, 806, 98);
+      ctx.fillStyle = '#38e08a';
+      ctx.fillText(`Daño x${tier.mult.toFixed(2)}`, 806, 116);
+    }
+
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(48, 500, 325, 24);
+    ctx.fillStyle = parryCooldown > 0 ? '#9e93ad' : '#4cc9f0';
+    ctx.font = 'bold 11px Courier New';
+    ctx.fillText(
+      parryCooldown > 0
+        ? `[F] Parry: ${parryCooldown.toFixed(1)}s | [1-8] Armas`
+        : `[F] Parry listo | [1-8] Armas`,
+      56, 516
+    );
+    ctx.restore();
+  };
+})();
+</script>
+
+<script>
+// ===== v13: Diseños y animaciones propias para las armas de Marilyn Manson + Menú de Pausa [ESC] =====
+(function(){
+  const pauseOverlay = document.getElementById('pause-overlay');
+  const pauseSubtitle = document.getElementById('pause-subtitle');
+  const btnPauseResume = document.getElementById('btn-pause-resume');
+  const btnPauseInv = document.getElementById('btn-pause-inv');
+  const btnPauseCheckpoint = document.getElementById('btn-pause-checkpoint');
+  const btnPauseRestart = document.getElementById('btn-pause-restart');
+  const btnPauseMenu = document.getElementById('btn-pause-menu');
+
+  let gamePaused = false;
+
+  function hasSavedCheckpoint() {
+    try {
+      return !!localStorage.getItem('cumple_lady_checkpoint_v11');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setPaused(nextState) {
+    if (nextState && state !== 'play' && state !== 'undertale') return;
+    gamePaused = !!nextState;
+    if (pauseOverlay) {
+      pauseOverlay.classList.toggle('active', gamePaused);
+    }
+    if (gamePaused) {
+      mouse.down = false;
+      keys = {};
+      if (pauseSubtitle) {
+        const rName = (ROOMS[roomIndex] && ROOMS[roomIndex].name) || '';
+        pauseSubtitle.textContent = `${rName} • HP ${player.hp}/${player.maxHp} • Pulsa [ESC] para seguir`;
+      }
+      if (btnPauseCheckpoint) {
+        btnPauseCheckpoint.style.display = hasSavedCheckpoint() ? 'block' : 'none';
+      }
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (inventoryOpen) {
+        toggleInventory();
+        return;
+      }
+      if (state === 'play' || state === 'undertale') {
+        setPaused(!gamePaused);
+      }
+    }
+  });
+
+  if (btnPauseResume) {
+    btnPauseResume.onclick = () => setPaused(false);
+  }
+  if (btnPauseInv) {
+    btnPauseInv.onclick = () => {
+      if (state !== 'play') return;
+      setPaused(false);
+      toggleInventory();
+    };
+  }
+  if (btnPauseCheckpoint) {
+    btnPauseCheckpoint.onclick = () => {
+      setPaused(false);
+      const btnCont = document.getElementById('btn-continue');
+      if (btnCont) btnCont.click();
+    };
+  }
+  if (btnPauseRestart) {
+    btnPauseRestart.onclick = () => {
+      setPaused(false);
+      startIntro();
+    };
+  }
+  if (btnPauseMenu) {
+    btnPauseMenu.onclick = () => {
+      setPaused(false);
+      inventoryOpen = false;
+      invPanel.classList.remove('active');
+      if (activeDialog) {
+        activeDialog = null;
+        dialogBox.classList.remove('active');
+      }
+      endOverlay.classList.remove('active');
+      state = 'menu';
+      menuOverlay.classList.add('active');
+    };
+  }
+
+  const prevUpdate13 = update;
+  update = function(dt) {
+    if (gamePaused) return;
+    prevUpdate13(dt);
+  };
+
+  const prevPerformAttack13 = performAttack;
+  performAttack = function() {
+    if (gamePaused) return;
+    prevPerformAttack13();
+  };
+
+  const prevDash13 = triggerDash;
+  triggerDash = function() {
+    if (gamePaused) return;
+    prevDash13();
+  };
+
+  const prevSpecial13 = special;
+  special = function() {
+    if (gamePaused) return;
+    prevSpecial13();
+  };
+
+  const prevInteract13 = interact;
+  interact = function() {
+    if (gamePaused) return;
+    prevInteract13();
+  };
+
+  let mansonFx = [];
+
+  function drawPinkAntichristSword(ctx2, len, swingNorm, combo) {
+    ctx2.save();
+    if (swingNorm !== null) {
+      const swingAng = (-1.45 + swingNorm * 2.9) * combo;
+      ctx2.translate(5, 5 * combo);
+      ctx2.rotate(swingAng);
+    } else {
+      ctx2.translate(7, 6);
+      ctx2.rotate(0.22 + Math.sin(animTime * 4) * 0.04);
+    }
+
+    ctx2.fillStyle = '#231126';
+    ctx2.fillRect(-4, -2.5, 11, 5);
+    ctx2.fillStyle = '#ff66b5';
+    ctx2.beginPath();
+    ctx2.arc(-5, 0, 3.8, 0, Math.PI * 2);
+    ctx2.fill();
+
+    ctx2.fillStyle = '#d91e7c';
+    ctx2.beginPath();
+    ctx2.moveTo(6, -11);
+    ctx2.lineTo(12, -3);
+    ctx2.lineTo(12, 3);
+    ctx2.lineTo(6, 11);
+    ctx2.lineTo(4, 0);
+    ctx2.closePath();
+    ctx2.fill();
+
+    ctx2.shadowColor = '#ff4da6';
+    ctx2.shadowBlur = swingNorm !== null ? 18 : 9;
+    ctx2.fillStyle = '#ff70b8';
+    ctx2.beginPath();
+    ctx2.moveTo(11, -5.5);
+    ctx2.lineTo(len * 0.72, -4.5);
+    ctx2.lineTo(len, 0);
+    ctx2.lineTo(len * 0.72, 4.5);
+    ctx2.lineTo(11, 5.5);
+    ctx2.closePath();
+    ctx2.fill();
+
+    ctx2.fillStyle = '#ffd6eb';
+    ctx2.beginPath();
+    ctx2.moveTo(13, -2);
+    ctx2.lineTo(len - 5, 0);
+    ctx2.lineTo(13, 2);
+    ctx2.closePath();
+    ctx2.fill();
+
+    if (swingNorm !== null) {
+      ctx2.strokeStyle = '#ff4da6';
+      ctx2.lineWidth = 8;
+      ctx2.beginPath();
+      ctx2.arc(0, 0, 56, -0.95, 0.25);
+      ctx2.stroke();
+      ctx2.strokeStyle = '#ffe6f2';
+      ctx2.lineWidth = 2.6;
+      ctx2.beginPath();
+      ctx2.arc(0, 0, 52, -0.75, 0.25);
+      ctx2.stroke();
+    }
+    ctx2.restore();
+  }
+
+  function drawGrotesqueMoonWeapon(ctx2, swingNorm, combo) {
+    ctx2.save();
+    const pulse = 1 + Math.sin(animTime * 6.5) * 0.06;
+    if (swingNorm !== null) {
+      const rot = (-1.65 + swingNorm * 3.3) * combo;
+      ctx2.translate(6, 4 * combo);
+      ctx2.rotate(rot);
+      ctx2.scale(1.12, 1.12);
+    } else {
+      ctx2.translate(9, 6);
+      ctx2.rotate(0.28 + Math.sin(animTime * 3.2) * 0.08);
+      ctx2.scale(pulse, pulse);
+    }
+
+    ctx2.strokeStyle = '#1b1124';
+    ctx2.lineWidth = 5;
+    ctx2.beginPath();
+    ctx2.moveTo(-12, 0);
+    ctx2.quadraticCurveTo(10, -5, 28, 1);
+    ctx2.stroke();
+
+    ctx2.save();
+    ctx2.translate(31, 0);
+    ctx2.shadowColor = '#c77dff';
+    ctx2.shadowBlur = swingNorm !== null ? 20 : 10;
+
+    ctx2.fillStyle = '#dfd3eb';
+    ctx2.beginPath();
+    ctx2.moveTo(-10, -24);
+    ctx2.quadraticCurveTo(22, -22, 24, 0);
+    ctx2.quadraticCurveTo(22, 22, -10, 24);
+    ctx2.lineTo(2, 15);
+    ctx2.lineTo(-3, 10);
+    ctx2.lineTo(6, 5);
+    ctx2.lineTo(1, 0);
+    ctx2.lineTo(6, -5);
+    ctx2.lineTo(-3, -10);
+    ctx2.lineTo(2, -15);
+    ctx2.closePath();
+    ctx2.fill();
+
+    ctx2.strokeStyle = '#4a154b';
+    ctx2.lineWidth = 1.6;
+    ctx2.beginPath();
+    ctx2.moveTo(7, -14); ctx2.lineTo(13, -5); ctx2.lineTo(19, -7);
+    ctx2.moveTo(8, 13); ctx2.lineTo(14, 5); ctx2.lineTo(18, 8);
+    ctx2.stroke();
+
+    ctx2.fillStyle = '#240046';
+    ctx2.beginPath();
+    ctx2.ellipse(13, 0, 5.2, 3.2, 0, 0, Math.PI * 2);
+    ctx2.fill();
+    ctx2.fillStyle = '#ff2a6d';
+    ctx2.beginPath();
+    ctx2.arc(13, 0, 2, 0, Math.PI * 2);
+    ctx2.fill();
+    ctx2.restore();
+
+    if (swingNorm !== null) {
+      ctx2.strokeStyle = '#c77dff';
+      ctx2.lineWidth = 10;
+      ctx2.beginPath();
+      ctx2.arc(4, 0, 62, -1.0, 0.35);
+      ctx2.stroke();
+      ctx2.strokeStyle = '#f3e8ff';
+      ctx2.lineWidth = 2.5;
+      ctx2.beginPath();
+      ctx2.arc(4, 0, 56, -0.75, 0.3);
+      ctx2.stroke();
+    }
+    ctx2.restore();
+  }
+
+  function drawCrucifixShotgun(ctx2) {
+    ctx2.save();
+    ctx2.fillStyle = '#230b12';
+    ctx2.fillRect(8, -4.5, 24, 9);
+    ctx2.fillStyle = '#ff2a4b';
+    ctx2.fillRect(15, -10, 5, 20);
+    ctx2.fillStyle = '#e2e8f0';
+    ctx2.fillRect(18, -3, 15, 2.2);
+    ctx2.fillRect(18, 0.8, 15, 2.2);
+    ctx2.restore();
+  }
+
+  const prevAttackFx = performAttack;
+  performAttack = function() {
+    const w = getWeapon();
+    const prevLast = player.lastAttack;
+    prevAttackFx();
+    if (player.lastAttack !== prevLast && w) {
+      if (w.id === 'manson_apocalypse_blade') {
+        mansonFx.push({
+          kind: 'pink_sword',
+          x: player.x,
+          y: player.y,
+          angle: player.angle,
+          combo: player.slashCombo,
+          t: 0,
+          max: 0.30
+        });
+        spawnSparks(player.x + Math.cos(player.angle) * 48, player.y + Math.sin(player.angle) * 48, '#ff70b8', 12);
+      } else if (w.id === 'manson_eclipse_scythe') {
+        mansonFx.push({
+          kind: 'grotesque_moon',
+          x: player.x,
+          y: player.y,
+          angle: player.angle,
+          combo: player.slashCombo,
+          t: 0,
+          max: 0.38
+        });
+        spawnSparks(player.x + Math.cos(player.angle) * 52, player.y + Math.sin(player.angle) * 52, '#e0aaff', 14);
+      }
+    }
+  };
+
+  const prevSpecialFx = special;
+  special = function() {
+    const w = getWeapon();
+    const before = specialReady;
+    prevSpecialFx();
+    if (specialReady !== before && w) {
+      if (w.id === 'manson_apocalypse_blade') {
+        mansonFx.push({
+          kind: 'pink_sword_special',
+          x: player.x,
+          y: player.y,
+          angle: player.angle,
+          t: 0,
+          max: 0.55
+        });
+      } else if (w.id === 'manson_eclipse_scythe') {
+        mansonFx.push({
+          kind: 'grotesque_moon_special',
+          x: player.x,
+          y: player.y,
+          angle: player.angle,
+          t: 0,
+          max: 0.65
+        });
+      }
+    }
+  };
+
+  const prevUpdateFx = update;
+  update = function(dt) {
+    prevUpdateFx(dt);
+    if (gamePaused) return;
+    mansonFx.forEach(fx => {
+      fx.t += dt;
+      fx.x = player.x;
+      fx.y = player.y;
+    });
+    mansonFx = mansonFx.filter(fx => fx.t < fx.max);
+  };
+
+  const prevDraw13 = draw;
+  draw = function() {
+    prevDraw13();
+    if (state !== 'play') return;
+
+    const w = getWeapon();
+    ctx.save();
+
+    if (w && (w.id === 'manson_apocalypse_blade' || w.id === 'manson_eclipse_scythe' || w.id === 'manson_reaper_shotgun')) {
+      const sw = player.slashTimer > 0 ? (1 - player.slashTimer / player.slashMax) : null;
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+      if (w.id === 'manson_apocalypse_blade') {
+        drawPinkAntichristSword(ctx, 48, sw, player.slashCombo);
+      } else if (w.id === 'manson_eclipse_scythe') {
+        drawGrotesqueMoonWeapon(ctx, sw, player.slashCombo);
+      } else if (w.id === 'manson_reaper_shotgun') {
+        drawCrucifixShotgun(ctx);
+      }
+      ctx.restore();
+    }
+
+    mansonFx.forEach(fx => {
+      const p = fx.t / fx.max;
+      ctx.save();
+      ctx.translate(fx.x, fx.y);
+      if (fx.kind === 'pink_sword') {
+        ctx.rotate(fx.angle);
+        ctx.scale(1, fx.combo || 1);
+        ctx.globalAlpha = Math.max(0, 1 - p);
+        ctx.strokeStyle = '#ff66b5';
+        ctx.lineWidth = 9 * (1 - p * 0.4);
+        ctx.beginPath();
+        ctx.arc(4, 0, 56 + p * 32, -1.35, 1.35);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffd6eb';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(4, 0, 50 + p * 28, -1.0, 1.0);
+        ctx.stroke();
+      } else if (fx.kind === 'pink_sword_special') {
+        ctx.globalAlpha = Math.max(0, 1 - p * 0.75);
+        ctx.rotate(fx.angle + p * Math.PI * 3);
+        ctx.strokeStyle = '#ff4da6';
+        ctx.lineWidth = 11 * (1 - p * 0.5);
+        ctx.beginPath();
+        ctx.arc(0, 0, 50 + p * 110, 0, Math.PI * 1.65);
+        ctx.stroke();
+      } else if (fx.kind === 'grotesque_moon') {
+        ctx.rotate(fx.angle);
+        ctx.scale(1, fx.combo || 1);
+        ctx.globalAlpha = Math.max(0, 1 - p);
+        ctx.strokeStyle = '#c77dff';
+        ctx.lineWidth = 11 * (1 - p * 0.4);
+        ctx.beginPath();
+        ctx.arc(6, 0, 62 + p * 38, -1.45, 1.45);
+        ctx.stroke();
+        ctx.fillStyle = '#e0aaff';
+        ctx.beginPath();
+        ctx.arc(62 + p * 38, 0, 6 * (1 - p * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (fx.kind === 'grotesque_moon_special') {
+        ctx.globalAlpha = Math.max(0, 1 - p * 0.7);
+        ctx.rotate(p * Math.PI * 3.5);
+        ctx.strokeStyle = '#c77dff';
+        ctx.lineWidth = 14 * (1 - p * 0.5);
+        ctx.beginPath();
+        ctx.arc(0, 0, 58 + p * 120, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#38e08a';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 42 + p * 65, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(580, 500, 330, 24);
+    ctx.fillStyle = '#d3c9de';
+    ctx.font = 'bold 11px Courier New';
+    ctx.fillText('[ESC] Pausa • [T] Inventario • [Q] Especial', 590, 516);
+    ctx.restore();
+  };
+})();
+</script>
+
+<script>
+// ===== v14: Escalado dinámico en pantalla completa y mejora de feedback visual en combates =====
+(function(){
+  const wrap = document.getElementById('game-wrap');
+  const controlsBar = document.createElement('div');
+  controlsBar.id = 'controls-bar';
+  controlsBar.textContent = 'WASD / Flechas: Moverse • Ratón: Apuntar y Atacar • SPACE: Dash • F: Parry • Q: Especial • R: Recargar • T: Inventario • E: Interactuar • ESC: Pausa';
+  if (wrap && wrap.parentElement) {
+    wrap.parentElement.appendChild(controlsBar);
+  }
+
+  let screenShake = 0;
+
+  const prevHurt14 = hurt;
+  hurt = function(n) {
+    const prevHp = player.hp;
+    prevHurt14(n);
+    if (player.hp < prevHp) {
+      screenShake = Math.max(screenShake, 0.22);
+    }
+  };
+
+  const prevSpecial14 = special;
+  special = function() {
+    const prevReady = specialReady;
+    prevSpecial14();
+    if (specialReady !== prevReady) {
+      screenShake = Math.max(screenShake, 0.14);
+    }
+  };
+
+  const prevUpdate14 = update;
+  update = function(dt) {
+    prevUpdate14(dt);
+    if (screenShake > 0) {
+      screenShake = Math.max(0, screenShake - dt);
+    }
+  };
+
+  const prevDraw14 = draw;
+  draw = function() {
+    ctx.save();
+    if (screenShake > 0) {
+      const mag = screenShake * 28;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+    prevDraw14();
+    ctx.restore();
+  };
+})();
+</script>
+
+<script>
+// ===== v15: Secuencias exactas (.jpeg) y diálogos para Vergil, Dante y Último Portal =====
+(function(){
+  const EXACT_ASSETS = {
+    vergil1: 'vergil1.jpeg',
+    vergil2: 'vergil2.jpeg',
+    vergil3: 'vergil3.jpeg',
+    dante1:  'dante1.jpeg',
+    dante2:  'dante2.jpeg',
+    dante3:  'dante3.jpeg',
+    final1:  'final1.jpeg',
+    final2:  'final2.jpeg',
+    final3:  'final3.jpeg',
+    ironman: 'ironman.jpeg'
+  };
+
+  const exactImgs = {};
+  Object.entries(EXACT_ASSETS).forEach(([key, fileName]) => {
+    const img = new Image();
+    img.onload = () => { exactImgs[key] = img; };
+    img.src = fileName;
+  });
+
+  // 1) Al encontrar a Vergil e interactuar con él: vergil1 -> vergil2 -> vergil3
+  const VERGIL_SEQ = [
+    {
+      key: 'vergil1',
+      speaker: 'Vergil',
+      text: 'Asi que llegaste hasta aqui, no me sorprende viniendo de ti'
+    },
+    {
+      key: 'vergil2',
+      speaker: 'Vergil',
+      text: 'despues de todo eres la chica mas ruda que conozco'
+    },
+    {
+      key: 'vergil3',
+      speaker: 'Vergil',
+      text: 'ahora muestrame tu motivacion, despues de todo es tu cumpleaños no?'
+    }
+  ];
+
+  // 2) Al ir a pelear contra Dante: dante1 -> dante2 -> dante3
+  const DANTE_SEQ = [
+    {
+      key: 'dante1',
+      speaker: 'Dante',
+      text: 'Jajaja, sabia que este era un buen presente, lamento que no haya bebidas o comida, pero creo que esto es mucho mejor no te parece?'
+    },
+    {
+      key: 'dante2',
+      speaker: 'Dante',
+      text: 'ahora por que no bailamos un rato, hace tiempo que no lo hacemos, y si disculpa por tardar mucho.'
+    },
+    {
+      key: 'dante3',
+      speaker: 'Dante',
+      text: 'pero en el infierno no habia telefonos, pero ahora estoy aqui contigo, let´s rock baby'
+    }
+  ];
+
+  // 3) Al cruzar el último portal después de derrotar a Dante: final1 -> final2 -> final3 -> ironman
+  const FINAL_PORTAL_SEQ = [
+    {
+      key: 'final1',
+      speaker: 'Lady',
+      text: 'creo que esa mierda es el sueño mas extraño que tuve, mi cumpleaños fue hace un mes'
+    },
+    {
+      key: 'final2',
+      speaker: 'Lady',
+      text: 'y si esto termina esperaria que fuera algo mas suave'
+    },
+    {
+      key: 'final3',
+      speaker: 'Lady',
+      text: 'solo cierra los ojos lady'
+    },
+    {
+      key: 'ironman',
+      speaker: 'Iron Man',
+      text: 'mas te vale que no te desmayes, no querras caer al vacio o si lady, ademas no podria perderme tu cumpleaños'
+    }
+  ];
+
+  let seqState = null; // { slides, index, onComplete }
+  let finalPortalReady = false;
+  const lastPortalPos = { x: 865, y: 270 };
+
+  function drawExactSlide(key) {
+    ctx.fillStyle = '#07050c';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const img = exactImgs[key];
+    if (!img || !img.naturalWidth) {
+      ctx.fillStyle = '#d3c9de';
+      ctx.font = '14px Courier New';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Cargando ${key}.jpeg...`, canvas.width / 2, canvas.height / 2 - 20);
+      ctx.textAlign = 'left';
+      return;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    const coverScale = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+    const cw = img.naturalWidth * coverScale;
+    const ch = img.naturalHeight * coverScale;
+    ctx.drawImage(img, (canvas.width - cw) / 2, (canvas.height - ch) / 2, cw, ch);
+    ctx.restore();
+
+    const maxW = canvas.width - 48;
+    const maxH = canvas.height - 135;
+    const containScale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+    const dw = img.naturalWidth * containScale;
+    const dh = img.naturalHeight * containScale;
+    const dx = (canvas.width - dw) / 2;
+    const dy = Math.max(12, (canvas.height - 120 - dh) / 2);
+
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.strokeStyle = 'rgba(255, 77, 90, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(dx, dy, dw, dh);
+  }
+
+  function runExactSequence(slides, onComplete) {
+    seqState = { slides, index: 0, onComplete };
+    state = 'exact_cutscene';
+    const cur = slides[0];
+    showDialog(cur.speaker, cur.text, nextExactSlide);
+  }
+
+  function nextExactSlide() {
+    if (!seqState) return;
+    seqState.index++;
+    if (seqState.index < seqState.slides.length) {
+      const next = seqState.slides[seqState.index];
+      showDialog(next.speaker, next.text, nextExactSlide);
+    } else {
+      const cb = seqState.onComplete;
+      seqState = null;
+      if (cb) cb();
+    }
+  }
+
+  function startDanteBossFight() {
+    state = 'play';
+    enemies = enemies.filter(e => e.kind !== 'boss' && e.kind !== 'dante_boss');
+    enemies.push(createEnemy({
+      x: 700, y: 270, maxHp: 820, speed: 105,
+      kind: 'dante_boss', vuln: 'both', attackStyle: 'melee', phase: 0
+    }));
+  }
+
+  function triggerFinalPortalSequence() {
+    if (!finalPortalReady) return;
+    finalPortalReady = false;
+    runExactSequence(FINAL_PORTAL_SEQ, () => {
+      finishGame(true);
+      const titleEl = document.getElementById('end-title');
+      const subEl = document.getElementById('end-subtitle');
+      if (titleEl) titleEl.textContent = '¡FELIZ CUMPLEAÑOS, LADY!';
+      if (subEl) {
+        subEl.innerHTML =
+          'CRÉDITOS<br>' +
+          'Protagonista: Lady • Invitados: Dante, Vergil, Marilyn Manson &amp; Iron Man<br>' +
+          'Gracias por jugar esta edición especial de cumpleaños.';
+      }
+    });
+  }
+
+  const prevStart15 = startIntro;
+  startIntro = function() {
+    seqState = null;
+    finalPortalReady = false;
+    prevStart15();
+  };
+
+  const prevLoad15 = loadRoom;
+  loadRoom = function(i) {
+    if (i === 0 || i === 5) {
+      finalPortalReady = false;
+    }
+    prevLoad15(i);
+  };
+
+  const prevInteract15 = interact;
+  interact = function() {
+    if (!activeDialog && state === 'play' && !inventoryOpen) {
+      const r = ROOMS[roomIndex];
+
+      // 1) Al encontrar a Vergil e interactuar con él -> vergil1 -> vergil2 -> vergil3 -> pelea con Vergil
+      if (r && r.vergilTrigger && !r.vergilTrigger.done &&
+          Math.hypot(r.vergilTrigger.x - player.x, r.vergilTrigger.y - player.y) < 95) {
+        r.vergilTrigger.done = true;
+        runExactSequence(VERGIL_SEQ, startUndertaleFight);
+        return;
+      }
+
+      // 2) Al ir a pelear contra Dante -> dante1 -> dante2 -> dante3 -> pelea con Dante
+      if (r && r.danteTrigger && !r.danteTrigger.done &&
+          Math.hypot(r.danteTrigger.x - player.x, r.danteTrigger.y - player.y) < 95) {
+        r.danteTrigger.done = true;
+        runExactSequence(DANTE_SEQ, startDanteBossFight);
+        return;
+      }
+
+      // 3) Al cruzar el último portal después de derrotar a Dante -> final1 -> final2 -> final3 -> ironman
+      if (roomIndex === 5 && finalPortalReady &&
+          Math.hypot(lastPortalPos.x - player.x, lastPortalPos.y - player.y) < 80) {
+        triggerFinalPortalSequence();
+        return;
+      }
+    }
+    prevInteract15();
+  };
+
+  const prevUpdate15 = update;
+  update = function(dt) {
+    const hadDanteBoss = state === 'play' && roomIndex === 5 && enemies.some(e => e.kind === 'dante_boss');
+    prevUpdate15(dt);
+
+    if (hadDanteBoss && !enemies.some(e => e.kind === 'dante_boss')) {
+      finalPortalReady = true;
+      addFloatingText(lastPortalPos.x - 45, lastPortalPos.y - 52, '¡PORTAL FINAL LISTO [E]!', '#c77dff');
+    }
+
+    if (state === 'play' && !activeDialog && !inventoryOpen && roomIndex === 5 && finalPortalReady &&
+        Math.hypot(lastPortalPos.x - player.x, lastPortalPos.y - player.y) < 36) {
+      triggerFinalPortalSequence();
+    }
+  };
+
+  const prevDraw15 = draw;
+  draw = function() {
+    if (state === 'exact_cutscene' && seqState) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const slide = seqState.slides[seqState.index] || seqState.slides[0];
+      drawExactSlide(slide.key);
+      return;
+    }
+
+    prevDraw15();
+
+    if (state === 'play' && roomIndex === 5 && finalPortalReady) {
+      ctx.save();
+      drawSwirlPortal(lastPortalPos.x, lastPortalPos.y, true, 'purple', animTime * 1.4);
+      ctx.fillStyle = '#f3d5ff';
+      ctx.font = 'bold 12px Courier New';
+      ctx.fillText('Último portal [E]', lastPortalPos.x - 56, lastPortalPos.y - 46);
+      ctx.restore();
+    }
+  };
+})();
+</script>
+
+</body>
+</html>
