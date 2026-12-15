@@ -2,10 +2,15 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Cumpleaños en el Infierno — Lady, Dante & Vergil</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+    }
     body {
       background: #07050a;
       color: #f4eff8;
@@ -15,6 +20,7 @@
       align-items: center;
       justify-content: center;
       min-height: 100vh;
+      min-height: 100dvh;
       overflow: hidden;
       user-select: none;
     }
@@ -158,6 +164,175 @@
       font-size: 0.78rem;
       color: #b1a5bf;
       text-align: center;
+      padding: 0 8px;
+    }
+    #mobile-controls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      display: none;
+    }
+    @media (pointer: coarse), (max-width: 960px) {
+      #mobile-controls { display: block; }
+      #controls-bar { display: none; }
+      #game-wrap {
+        max-width: 100vw;
+        max-height: 82dvh;
+      }
+      #dialog-box {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        padding: 10px 12px;
+        z-index: 40;
+      }
+      #dialog-text {
+        font-size: 0.85rem;
+        min-height: 2em;
+      }
+    }
+    #joy-zone {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      width: 126px;
+      height: 126px;
+      border-radius: 50%;
+      background: rgba(27, 19, 36, 0.48);
+      border: 2px solid rgba(255, 77, 90, 0.55);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #joy-stick {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff758f, #d62839);
+      border: 2px solid #fff;
+      box-shadow: 0 0 12px rgba(255, 77, 90, 0.7);
+      pointer-events: none;
+      transition: transform 0.04s linear;
+    }
+    .touch-cluster-right {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      width: 210px;
+      height: 185px;
+      pointer-events: none;
+    }
+    .touch-cluster-top {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      display: flex;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .t-btn {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(20, 14, 28, 0.72);
+      color: #f4eff8;
+      border: 2px solid #ff4d5a;
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: auto;
+      touch-action: none;
+      margin: 0;
+      padding: 0;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.6);
+    }
+    .t-btn.top-btn {
+      position: static;
+      width: 44px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 0.68rem;
+    }
+    .t-btn.pressed, .t-btn:active {
+      transform: scale(0.92);
+      background: #d62839;
+      color: #fff;
+    }
+    #t-atk {
+      right: 6px;
+      bottom: 10px;
+      width: 72px;
+      height: 72px;
+      font-size: 0.88rem;
+      border-color: #ff4d5a;
+      background: rgba(214, 40, 57, 0.45);
+    }
+    #t-dash {
+      right: 88px;
+      bottom: 8px;
+      width: 54px;
+      height: 54px;
+      border-color: #4cc9f0;
+      color: #caf0f8;
+    }
+    #t-special {
+      right: 8px;
+      bottom: 92px;
+      width: 56px;
+      height: 56px;
+      border-color: #ffd166;
+      color: #ffd166;
+    }
+    #t-parry {
+      right: 74px;
+      bottom: 72px;
+      width: 50px;
+      height: 50px;
+      border-color: #38e08a;
+      color: #b7ffd8;
+    }
+    #t-interact {
+      right: 134px;
+      bottom: 66px;
+      width: 50px;
+      height: 50px;
+      border-color: #c77dff;
+      color: #f3d5ff;
+    }
+    #t-reload {
+      right: 150px;
+      bottom: 8px;
+      width: 46px;
+      height: 46px;
+      border-color: #ffbe0b;
+      color: #ffbe0b;
+    }
+    #t-weapon {
+      right: 72px;
+      bottom: 130px;
+      width: 54px;
+      height: 42px;
+      border-radius: 12px;
+      border-color: #ff70a6;
+      color: #ffd6eb;
+    }
+    #dialog-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    #dialog-actions button {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      margin: 0;
     }
   </style>
 </head>
@@ -220,7 +395,30 @@
     <div id="dialog-box">
       <div id="dialog-speaker"></div>
       <div id="dialog-text"></div>
-      <div id="dialog-hint">Presiona [E] o clic para continuar</div>
+      <div id="dialog-actions">
+        <button id="btn-dlg-hp" style="display:none;border-color:#ff4d5a;color:#ffd6eb;">Pagar HP</button>
+        <button id="btn-dlg-no" style="display:none;border-color:#9e93ad;color:#d3c9de;">Rechazar</button>
+        <button id="btn-dlg-ok" style="border-color:#38e08a;color:#b7ffd8;">Continuar [E]</button>
+      </div>
+      <div id="dialog-hint">Presiona [E], clic o toca Continuar</div>
+    </div>
+  </div>
+
+  <!-- Controles táctiles para teléfono / tablet -->
+  <div id="mobile-controls">
+    <div id="joy-zone"><div id="joy-stick"></div></div>
+    <div class="touch-cluster-top">
+      <button id="t-inv" class="t-btn top-btn" type="button">INV<br>[T]</button>
+      <button id="t-pause" class="t-btn top-btn" type="button">PAUSA<br>||</button>
+    </div>
+    <div class="touch-cluster-right">
+      <button id="t-weapon" class="t-btn" type="button">ARMA</button>
+      <button id="t-special" class="t-btn" type="button">ESP<br>[Q]</button>
+      <button id="t-parry" class="t-btn" type="button">PARRY<br>[F]</button>
+      <button id="t-interact" class="t-btn" type="button">ACC<br>[E]</button>
+      <button id="t-reload" class="t-btn" type="button">REC<br>[R]</button>
+      <button id="t-dash" class="t-btn" type="button">DASH</button>
+      <button id="t-atk" class="t-btn" type="button">ATK</button>
     </div>
   </div>
 
@@ -586,6 +784,8 @@
     let notes = [];
     let keys = {};
     let mouse = { x: 480, y: 270, down: false };
+    let joyVec = { x: 0, y: 0, active: false };
+    let lastManualAimTime = 0;
 
     const heartBox = { x: 330, y: 215, w: 300, h: 220 };
     const soul = { x: 480, y: 325, r: 9, speed: 215, stepDist: 0 };
@@ -634,6 +834,12 @@
       activeDialog = { onClose };
       dialogSpeaker.textContent = speaker;
       dialogText.textContent = text;
+      const btnHp = document.getElementById('btn-dlg-hp');
+      const btnNo = document.getElementById('btn-dlg-no');
+      const btnOk = document.getElementById('btn-dlg-ok');
+      if (btnHp) btnHp.style.display = 'none';
+      if (btnNo) btnNo.style.display = 'none';
+      if (btnOk) btnOk.onclick = () => closeDialog();
       dialogBox.classList.add('active');
     }
 
@@ -742,7 +948,8 @@
       if (state !== 'play' || inventoryOpen || activeDialog) return;
       if (player.dashCharges <= 0 || player.dashTimer > 0) return;
 
-      let dx = 0, dy = 0;
+      let dx = joyVec.active ? joyVec.x : 0;
+      let dy = joyVec.active ? joyVec.y : 0;
       if (keys['w'] || keys['arrowup']) dy -= 1;
       if (keys['s'] || keys['arrowdown']) dy += 1;
       if (keys['a'] || keys['arrowleft']) dx -= 1;
@@ -918,10 +1125,15 @@
     });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-    canvas.addEventListener('mousemove', e => {
+    function updateAimFromClientXY(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
-      mouse.x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-      mouse.y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      mouse.x = ((clientX - rect.left) / rect.width) * canvas.width;
+      mouse.y = ((clientY - rect.top) / rect.height) * canvas.height;
+      lastManualAimTime = performance.now();
+    }
+
+    canvas.addEventListener('mousemove', e => {
+      updateAimFromClientXY(e.clientX, e.clientY);
     });
     canvas.addEventListener('mousedown', e => {
       if (e.button !== 0) return;
@@ -929,10 +1141,32 @@
         closeDialog();
         return;
       }
+      updateAimFromClientXY(e.clientX, e.clientY);
       mouse.down = true;
       performAttack();
     });
     window.addEventListener('mouseup', () => { mouse.down = false; });
+
+    canvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      getAudioCtx();
+      if (activeDialog) {
+        closeDialog();
+        return;
+      }
+      if (e.touches.length > 0) {
+        const t = e.touches[0];
+        updateAimFromClientXY(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', e => {
+      e.preventDefault();
+      if (e.touches.length > 0) {
+        const t = e.touches[0];
+        updateAimFromClientXY(t.clientX, t.clientY);
+      }
+    }, { passive: false });
 
     document.getElementById('btn-start').onclick = startIntro;
     document.getElementById('btn-close-inv').onclick = toggleInventory;
@@ -972,14 +1206,16 @@
           player.y = Math.max(88, Math.min(464, player.y + player.dashVy * dt));
           player.dashTrails.push({ x: player.x, y: player.y, angle: player.angle, alpha: 0.65 });
         } else {
-          let dx = 0, dy = 0;
+          let dx = joyVec.active ? joyVec.x : 0;
+          let dy = joyVec.active ? joyVec.y : 0;
           if (keys['w'] || keys['arrowup']) dy -= 1;
           if (keys['s'] || keys['arrowdown']) dy += 1;
           if (keys['a'] || keys['arrowleft']) dx -= 1;
           if (keys['d'] || keys['arrowright']) dx += 1;
           if (dx || dy) {
             const len = Math.hypot(dx, dy);
-            const step = player.speed * dt;
+            const mag = Math.min(1, len);
+            const step = player.speed * mag * dt;
             player.x = Math.max(66, Math.min(894, player.x + (dx / len) * step));
             player.y = Math.max(88, Math.min(464, player.y + (dy / len) * step));
             player.walkPhase += dt * 11;
@@ -993,7 +1229,20 @@
           }
         }
 
-        player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+        const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        if (isTouchDevice && (performance.now() - lastManualAimTime > 2200) && enemies.length > 0) {
+          let nearest = enemies[0];
+          let bestD = Infinity;
+          enemies.forEach(en => {
+            const d = Math.hypot(en.x - player.x, en.y - player.y);
+            if (d < bestD) { bestD = d; nearest = en; }
+          });
+          player.angle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+        } else if (isTouchDevice && (performance.now() - lastManualAimTime > 2200) && joyVec.active) {
+          player.angle = Math.atan2(joyVec.y, joyVec.x);
+        } else {
+          player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+        }
         if (mouse.down && getWeapon().type === 'gun') performAttack();
         if (player.slashTimer > 0) player.slashTimer = Math.max(0, player.slashTimer - dt);
 
@@ -1089,14 +1338,16 @@
 
         enemies = enemies.filter(e => e.hp > 0);
       } else if (state === 'undertale') {
-        let dx = 0, dy = 0;
+        let dx = joyVec.active ? joyVec.x : 0;
+        let dy = joyVec.active ? joyVec.y : 0;
         if (keys['w'] || keys['arrowup']) dy -= 1;
         if (keys['s'] || keys['arrowdown']) dy += 1;
         if (keys['a'] || keys['arrowleft']) dx -= 1;
         if (keys['d'] || keys['arrowright']) dx += 1;
         if (dx || dy) {
           const len = Math.hypot(dx, dy);
-          const step = soul.speed * dt;
+          const mag = Math.min(1, len);
+          const step = soul.speed * mag * dt;
           soul.x = Math.max(heartBox.x + 15, Math.min(heartBox.x + heartBox.w - 15, soul.x + (dx / len) * step));
           soul.y = Math.max(heartBox.y + 15, Math.min(heartBox.y + heartBox.h - 15, soul.y + (dy / len) * step));
           soul.stepDist += step;
@@ -4108,10 +4359,12 @@ draw = function(){
       }
     };
 
+    const btnHp = document.getElementById('btn-dlg-hp');
+    const btnNo = document.getElementById('btn-dlg-no');
     if (canGems && canHp) {
       showDialog(
         'Marilyn Manson — Elige tu pago',
-        `¿Pagas con ${offer.gemCost} Gemas Rojas (tienes ${redGems})? Pulsa [E] para PAGAR CON GEMAS, o presiona [H] para pagar ${offer.hpCost} HP, o [N] para rechazar.`,
+        `¿Pagas con ${offer.gemCost} Gemas Rojas (tienes ${redGems}) o sacrificas ${offer.hpCost} HP?`,
         () => {
           if (redGems >= offer.gemCost) {
             redGems -= offer.gemCost;
@@ -4124,6 +4377,24 @@ draw = function(){
           }
         }
       );
+      if (btnHp) {
+        btnHp.style.display = 'inline-block';
+        btnHp.textContent = `Pagar ${offer.hpCost} HP`;
+        btnHp.onclick = () => {
+          activeDialog = null;
+          dialogBox.classList.remove('active');
+          player.hp -= offer.hpCost;
+          grantWeaponAndAdvance(`${offer.hpCost} HP`);
+        };
+      }
+      if (btnNo) {
+        btnNo.style.display = 'inline-block';
+        btnNo.onclick = () => {
+          activeDialog = null;
+          dialogBox.classList.remove('active');
+          refuseAndAdvance();
+        };
+      }
       const onKeyOffer = (ev) => {
         if (!activeDialog) {
           window.removeEventListener('keydown', onKeyOffer);
@@ -4357,6 +4628,29 @@ draw = function(){
     obs.observe(btnContinue, { attributes: true, attributeFilter: ['style'] });
   }
 
+  window.triggerParryAction = function() {
+    if (state !== 'play' || inventoryOpen || activeDialog) return;
+    if (parryCooldown <= 0) {
+      parryWindow = 0.28;
+      parryCooldown = 1.15;
+      playDashSound();
+      parryFlashes.push({ x: player.x, y: player.y, r: 28, alpha: 0.9, color: '#ffd166' });
+    }
+  };
+
+  window.cycleNextWeapon = function() {
+    if (state !== 'play' || inventoryOpen || activeDialog) return;
+    const unlocked = WEAPONS
+      .map((w, idx) => ({ w, idx }))
+      .filter(item => item.w.unlocked);
+    if (unlocked.length <= 1) return;
+    const curPos = unlocked.findIndex(item => item.idx === player.weaponIndex);
+    const nextItem = unlocked[(curPos + 1) % unlocked.length];
+    player.weaponIndex = nextItem.idx;
+    player.reloadingUntil = 0;
+    addFloatingText(player.x, player.y - 30, nextItem.w.name.split(' ')[0], nextItem.w.color || '#4cc9f0');
+  };
+
   window.addEventListener('keydown', e => {
     if (state !== 'play' || inventoryOpen || activeDialog) return;
     const k = e.key.toLowerCase();
@@ -4370,11 +4664,8 @@ draw = function(){
         player.reloadingUntil = 0;
         addFloatingText(player.x, player.y - 30, pick.w.name.split(' ')[0], pick.w.color || '#4cc9f0');
       }
-    } else if (k === 'f' && !e.repeat && parryCooldown <= 0) {
-      parryWindow = 0.28;
-      parryCooldown = 1.15;
-      playDashSound();
-      parryFlashes.push({ x: player.x, y: player.y, r: 28, alpha: 0.9, color: '#ffd166' });
+    } else if (k === 'f' && !e.repeat) {
+      window.triggerParryAction();
     }
   });
 
@@ -4515,6 +4806,16 @@ draw = function(){
       return false;
     }
   }
+
+  window.togglePauseMenu = function() {
+    if (inventoryOpen) {
+      toggleInventory();
+      return;
+    }
+    if (state === 'play' || state === 'undertale') {
+      setPaused(!gamePaused);
+    }
+  };
 
   function setPaused(nextState) {
     if (nextState && state !== 'play' && state !== 'undertale') return;
@@ -5347,5 +5648,121 @@ draw = function(){
 })();
 </script>
 
+
+<script>
+// ===== v17: Enlace completo de Controles Táctiles para Teléfono =====
+(function(){
+  const joyZone = document.getElementById('joy-zone');
+  const joyStick = document.getElementById('joy-stick');
+  let joyTouchId = null;
+
+  function updateJoyFromTouch(touch) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.36;
+    let dx = touch.clientX - cx;
+    let dy = touch.clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+    joyVec.x = dx / maxR;
+    joyVec.y = dy / maxR;
+    joyVec.active = Math.hypot(joyVec.x, joyVec.y) > 0.12;
+  }
+
+  function resetJoy() {
+    joyTouchId = null;
+    joyVec.x = 0;
+    joyVec.y = 0;
+    joyVec.active = false;
+    joyStick.style.transform = 'translate(0px, 0px)';
+  }
+
+  joyZone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    getAudioCtx();
+    if (joyTouchId === null && e.changedTouches.length > 0) {
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      updateJoyFromTouch(t);
+    }
+  }, { passive: false });
+
+  joyZone.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === joyTouchId) {
+        updateJoyFromTouch(t);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  const endJoyHandler = e => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) {
+        resetJoy();
+        break;
+      }
+    }
+  };
+  joyZone.addEventListener('touchend', endJoyHandler);
+  joyZone.addEventListener('touchcancel', endJoyHandler);
+
+  function bindTouchAction(id, onDown, onUp = null) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('touchstart', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      getAudioCtx();
+      el.classList.add('pressed');
+      if (onDown) onDown();
+    }, { passive: false });
+
+    const release = e => {
+      e.preventDefault();
+      el.classList.remove('pressed');
+      if (onUp) onUp();
+    };
+    el.addEventListener('touchend', release, { passive: false });
+    el.addEventListener('touchcancel', release, { passive: false });
+
+    el.addEventListener('mousedown', e => {
+      e.preventDefault();
+      if (onDown) onDown();
+    });
+    if (onUp) {
+      el.addEventListener('mouseup', e => {
+        e.preventDefault();
+        onUp();
+      });
+    }
+  }
+
+  bindTouchAction('t-atk', () => {
+    mouse.down = true;
+    performAttack();
+  }, () => {
+    mouse.down = false;
+  });
+
+  bindTouchAction('t-dash', () => triggerDash());
+  bindTouchAction('t-parry', () => window.triggerParryAction && window.triggerParryAction());
+  bindTouchAction('t-special', () => special());
+  bindTouchAction('t-interact', () => interact());
+  bindTouchAction('t-reload', () => {
+    if (state === 'play' && !inventoryOpen) startReload();
+  });
+  bindTouchAction('t-weapon', () => window.cycleNextWeapon && window.cycleNextWeapon());
+  bindTouchAction('t-inv', () => toggleInventory());
+  bindTouchAction('t-pause', () => window.togglePauseMenu && window.togglePauseMenu());
+})();
+</script>
 </body>
 </html>
