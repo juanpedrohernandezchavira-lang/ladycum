@@ -5234,6 +5234,118 @@ draw = function(){
   };
 })();
 </script>
+<script>
+// ===== Música dinámica por momento/habitación (v16) =====
+(function() {
+  const TRACKS = {
+    default: 'predeterminado.mp3',
+    vergil:  'vergil.mp3',
+    dante:   'dante.mp3',
+    final:   'final.mp3'
+  };
+
+  const bgm = new Audio();
+  bgm.loop = true;
+  bgm.volume = 0.26;
+
+  let currentSrc = '';
+  let unlocked = false;
+
+  function resolveDesiredTrack() {
+    const endOverlayEl = document.getElementById('end-overlay');
+    const isEndVisible = !!(endOverlayEl && endOverlayEl.classList.contains('active'));
+
+    // Si terminó el juego o estamos en la cinemática final tras Dante -> final.mp3
+    if (state === 'end' || isEndVisible) {
+      return TRACKS.final;
+    }
+
+    if (roomIndex === 5 && (
+      state === 'exact_cutscene' ||
+      state === 'undertale' ||
+      (typeof enemies !== 'undefined' && enemies.some(e => e.kind === 'dante_boss')) ||
+      (typeof activeDialog !== 'undefined' && activeDialog !== null)
+    )) {
+      // Si ya se activó la cinemática final de Dante, suena final.mp3; si apenas va a pelear con Dante, suena dante.mp3
+      const spk = (document.getElementById('dialog-speaker')?.textContent || '').toLowerCase();
+      if (spk.includes('iron man') || spk.includes('lady')) {
+        return TRACKS.final;
+      }
+      return TRACKS.dante;
+    }
+
+    // Si está en el menú principal, silenciar
+    if (state === 'menu') {
+      return '';
+    }
+
+    // Habitación 3 (índice 2): Vergil
+    if (roomIndex === 2) {
+      return TRACKS.vergil;
+    }
+
+    // Habitación 6 (índice 5): Dante
+    if (roomIndex === 5) {
+      return TRACKS.dante;
+    }
+
+    // Cualquier otra habitación / recorrido normal
+    return TRACKS.default;
+  }
+
+  function playTrack(file) {
+    if (!file) {
+      bgm.pause();
+      currentSrc = '';
+      return;
+    }
+    if (currentSrc === file) {
+      if (unlocked && bgm.paused) {
+        bgm.play().catch(() => {});
+      }
+      return;
+    }
+    bgm.pause();
+    currentSrc = file;
+    bgm.src = file;
+    bgm.currentTime = 0;
+    if (unlocked) {
+      bgm.play().catch(() => {});
+    }
+  }
+
+  function unlockAudio() {
+    unlocked = true;
+    const desired = resolveDesiredTrack();
+    if (desired) {
+      playTrack(desired);
+    }
+  }
+
+  window.addEventListener('pointerdown', unlockAudio);
+  window.addEventListener('keydown', unlockAudio);
+
+  // Detectar cuando se entra a la cinemática final tras derrotar a Dante
+  const origFinish16 = typeof finishGame === 'function' ? finishGame : null;
+  if (origFinish16) {
+    finishGame = function(victory) {
+      origFinish16(victory);
+      if (victory) {
+        playTrack(TRACKS.final);
+      }
+    };
+  }
+
+  const origUpdate16 = typeof update === 'function' ? update : null;
+  if (origUpdate16) {
+    update = function(dt) {
+      origUpdate16(dt);
+      const desired = resolveDesiredTrack();
+      playTrack(desired);
+    };
+  }
+})();
+</script>
 
 </body>
 </html>
