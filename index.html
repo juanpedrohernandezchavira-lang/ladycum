@@ -80,45 +80,42 @@
       position: absolute;
       left: 3%;
       right: 3%;
-      bottom: 2.5%;
+      bottom: 3%;
       top: auto;
       transform: none;
-      max-height: 36%;
-      background: rgba(10, 10, 14, 0.44);
-      backdrop-filter: blur(2px);
-      border: 1px solid rgba(255, 255, 255, 0.42);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-      padding: 8px 13px;
+      max-height: 44%;
+      background: rgba(10, 10, 14, 0.84);
+      backdrop-filter: blur(4px);
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+      padding: 10px 14px;
       display: none;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
       text-align: left;
       overflow-y: auto;
       z-index: 50;
     }
     #dialog-box.active { display: flex; }
     #dialog-speaker {
-      color: #ff6b78;
+      color: #ff4d5a;
       font-weight: bold;
       font-size: clamp(12px, 1.8vw, 16px);
       letter-spacing: 1px;
-      margin-bottom: 1px;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
+      margin-bottom: 2px;
     }
     #dialog-text {
-      color: #ffffff;
+      color: #f4eff8;
       font-size: clamp(12px, 1.9vw, 17px);
       line-height: 1.35;
       min-height: 0;
-      margin-bottom: 5px;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.98), 0 0 8px rgba(0, 0, 0, 0.9), 1px 1px 2px rgba(0, 0, 0, 0.95);
+      margin-bottom: 6px;
     }
     #dialog-hint {
-      color: #e2dce9;
+      color: #9e93ad;
       font-size: clamp(9px, 1.2vw, 11px);
       text-align: right;
       margin-top: 2px;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
     }
     .dialog-btn, #dialog-actions button {
       padding: 5px 12px;
@@ -200,10 +197,9 @@
       #dialog-box {
         left: 2.5%;
         right: 2.5%;
-        bottom: 2%;
-        max-height: 38%;
-        background: rgba(10, 10, 14, 0.48);
-        padding: 7px 10px;
+        bottom: 2.5%;
+        max-height: 48%;
+        padding: 8px 10px;
         z-index: 50;
       }
       #dialog-text {
@@ -463,6 +459,7 @@
     const weaponsList = document.getElementById('weapons-list');
     const notesList = document.getElementById('notes-list');
 
+    // Imágenes opcionales en assets/img/
     const ASSET_PATHS = {
       img: {
         intro1: 'assets/img/intro_1_cama.png',
@@ -481,6 +478,7 @@
       img.src = src;
     }
 
+    // Sonidos de pasos, dash, golpes, disparos y recarga (Web Audio API, sin música de fondo)
     let audioCtx = null;
     function getAudioCtx() {
       if (!audioCtx) {
@@ -614,6 +612,7 @@
       }
     }
 
+    // Cinemática inicial imagen por imagen con texto
     const INTRO_SLIDES = [
       {
         imgKey: 'intro1',
@@ -635,6 +634,7 @@
       }
     ];
 
+    // Armas con forma característica
     const WEAPONS = [
       {
         id: 'pistols',
@@ -4846,37 +4846,33 @@ draw = function(){
     }
   }
 
-  function syncPauseOverlay() {
-    if (!pauseOverlay) return;
-    pauseOverlay.classList.toggle('active', gamePaused);
-    if (gamePaused) {
-      if (pauseSubtitle) {
-        const roomLabel = (typeof ROOMS !== 'undefined' && ROOMS[roomIndex]) ? ROOMS[roomIndex].name : `Habitación ${roomIndex + 1}`;
-        pauseSubtitle.textContent = `${roomLabel} • HP: ${player.hp}/${player.maxHp}`;
-      }
-      if (btnPauseCheckpoint) {
-        btnPauseCheckpoint.style.display = hasSavedCheckpoint() ? 'block' : 'none';
-      }
-    }
-  }
-
-  function setPaused(nextPaused) {
-    if (nextPaused) {
-      if (state === 'menu' || state === 'end') return;
-      gamePaused = true;
-      mouse.down = false;
-      syncPauseOverlay();
-    } else {
-      gamePaused = false;
-      syncPauseOverlay();
-    }
-  }
-
   window.togglePauseMenu = function() {
-    setPaused(!gamePaused);
+    if (inventoryOpen) {
+      toggleInventory();
+      return;
+    }
+    if (state === 'play' || state === 'undertale') {
+      setPaused(!gamePaused);
+    }
   };
 
-  if (btnPauseResume) btnPauseResume.onclick = () => setPaused(false);
+  function setPaused(nextState) {
+    if (nextState && state !== 'play' && state !== 'undertale') return;
+    gamePaused = !!nextState;
+    if (pauseOverlay) {
+      pauseOverlay.classList.toggle('active', gamePaused);
+    }
+    if (pauseSubtitle && gamePaused) {
+      pauseSubtitle.textContent = `Habitación ${roomIndex + 1} • HP ${player.hp}/${player.maxHp}`;
+    }
+    if (btnPauseCheckpoint && gamePaused) {
+      btnPauseCheckpoint.style.display = hasSavedCheckpoint() ? 'block' : 'none';
+    }
+  }
+
+  if (btnPauseResume) {
+    btnPauseResume.onclick = () => setPaused(false);
+  }
   if (btnPauseInv) {
     btnPauseInv.onclick = () => {
       setPaused(false);
@@ -4889,9 +4885,7 @@ draw = function(){
     btnPauseCheckpoint.onclick = () => {
       setPaused(false);
       const btnC = document.getElementById('btn-continue');
-      if (btnC && typeof btnC.onclick === 'function') {
-        btnC.onclick();
-      }
+      if (btnC) btnC.click();
     };
   }
   if (btnPauseRestart) {
@@ -4902,58 +4896,118 @@ draw = function(){
   }
   if (btnPauseMenu) {
     btnPauseMenu.onclick = () => {
-      gamePaused = false;
-      syncPauseOverlay();
-      inventoryOpen = false;
-      if (invPanel) invPanel.classList.remove('active');
-      if (endOverlay) endOverlay.classList.remove('active');
+      setPaused(false);
+      state = 'menu';
       if (activeDialog) {
         activeDialog = null;
         dialogBox.classList.remove('active');
         syncMobileControlsVisibility();
       }
-      state = 'menu';
-      if (menuOverlay) menuOverlay.classList.add('active');
+      endOverlay.classList.remove('active');
+      invPanel.classList.remove('active');
+      menuOverlay.classList.add('active');
     };
   }
 
   window.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      if (gamePaused) {
-        setPaused(false);
-      } else if (inventoryOpen) {
-        toggleInventory();
-      } else if (state !== 'menu' && state !== 'end') {
-        setPaused(true);
+    if (e.key === 'Escape' || e.code === 'Escape') {
+      if (gamePaused || state === 'play' || state === 'undertale') {
+        e.preventDefault();
+        window.togglePauseMenu();
       }
     }
-  }, true);
+  });
 
-  const origUpdate13 = update;
-  update = function(dt) {
-    if (gamePaused) return;
-    return origUpdate13(dt);
+  const origStartIntro13 = startIntro;
+  startIntro = function() {
+    gamePaused = false;
+    if (pauseOverlay) pauseOverlay.classList.remove('active');
+    origStartIntro13();
   };
 
-  function poly13(c, pts){
-    ctx.fillStyle = c;
-    ctx.beginPath();
-    pts.forEach((p, idx) => idx ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
-    ctx.closePath();
-    ctx.fill();
-  }
+  const origFinish13 = finishGame;
+  finishGame = function(victory) {
+    gamePaused = false;
+    if (pauseOverlay) pauseOverlay.classList.remove('active');
+    origFinish13(victory);
+  };
 
-  function drawCrucifixBarrel(x, y, size, color) {
-    ctx.save();
-    ctx.translate(x, y);
-    poly13(color, [[-size * 0.28, -size], [size * 0.28, -size], [size * 0.28, size], [-size * 0.28, size]]);
-    poly13(color, [[-size * 0.85, -size * 0.35], [size * 0.85, -size * 0.35], [size * 0.85, size * 0.25], [-size * 0.85, size * 0.25]]);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(-size * 0.28, -size, size * 0.56, size * 2);
-    ctx.restore();
-  }
+  const origLoop = loop;
+  loop = function(now) {
+    if (gamePaused) {
+      lastTime = now;
+      draw();
+      requestAnimationFrame(loop);
+      return;
+    }
+    return origLoop(now);
+  };
+
+  const origSpecial13 = special;
+  special = function() {
+    if (gamePaused) return;
+    const now = performance.now();
+    const w = getWeapon();
+    if (state !== 'play' || inventoryOpen || activeDialog || now < specialReady) {
+      return origSpecial13();
+    }
+
+    if (w.id === 'manson_reaper_shotgun' || w.id === 'manson_apocalypse_blade' || w.id === 'manson_eclipse_scythe') {
+      specialReady = now + 6000;
+      const a = player.angle;
+      const baseDmg = Math.round(w.damage * (1 + roomIndex * 0.20));
+
+      if (w.id === 'manson_reaper_shotgun') {
+        player.x = clampX(player.x - Math.cos(a) * 16);
+        player.y = clampY(player.y - Math.sin(a) * 16);
+        collide(player, player.r);
+        for (let i = -7; i <= 7; i++) {
+          shoot(a + i * 0.065, w, Math.round(baseDmg * 1.35));
+        }
+        enemies.forEach(e => {
+          const dist = Math.hypot(e.x - player.x, e.y - player.y);
+          const ang = Math.atan2(e.y - player.y, e.x - player.x);
+          const diff = Math.abs(Math.atan2(Math.sin(ang - a), Math.cos(ang - a)));
+          if (dist < 185 && diff < 0.78) {
+            e.burn = 3.2;
+          }
+        });
+        rings.push({ x: player.x, y: player.y, r: 22, max: 135, color: '#ff2a4b', hurt: false });
+        playHitSound('shotgun');
+        addFloatingText(player.x, player.y - 34, '¡MISA CARMESÍ!', '#ff2a4b');
+      } else if (w.id === 'manson_apocalypse_blade') {
+        const rad = 165;
+        rings.push({ x: player.x, y: player.y, r: 24, max: rad, color: '#ff70a6', hurt: false });
+        rings.push({ x: player.x, y: player.y, r: 14, max: rad * 0.75, color: '#ff2a4b', hurt: false });
+        enemies.forEach(e => {
+          if (Math.hypot(e.x - player.x, e.y - player.y) < rad) {
+            damageEnemy(e, Math.round(baseDmg * 1.75), 'special');
+          }
+        });
+        fireballs = fireballs.filter(f => Math.hypot(f.x - player.x, f.y - player.y) > rad);
+        playHitSound('melee');
+        addFloatingText(player.x, player.y - 34, '¡CORTE GÓTICO 360°!', '#ff70a6');
+      } else if (w.id === 'manson_eclipse_scythe') {
+        const rad = 185;
+        rings.push({ x: player.x, y: player.y, r: 24, max: rad, color: '#c77dff', hurt: false });
+        rings.push({ x: player.x, y: player.y, r: 16, max: rad * 0.85, color: '#ff2a4b', hurt: false });
+        enemies.forEach(e => {
+          if (Math.hypot(e.x - player.x, e.y - player.y) < rad) {
+            damageEnemy(e, Math.round(baseDmg * 1.8), 'special');
+          }
+        });
+        fireballs = fireballs.filter(f => Math.hypot(f.x - player.x, f.y - player.y) > rad);
+        player.hp = Math.min(player.maxHp, player.hp + 25);
+        playHitSound('melee');
+        addFloatingText(player.x, player.y - 34, '¡REQUIEM OSCURO +25 HP!', '#c77dff');
+      }
+
+      enemies = enemies.filter(e => e.hp > 0);
+      return;
+    }
+
+    return origSpecial13();
+  };
 
   const origDraw13 = draw;
   draw = function() {
@@ -4961,88 +5015,56 @@ draw = function(){
     if (state !== 'play') return;
 
     const w = getWeapon();
-    if (!w || !w.id || !w.id.startsWith('manson_')) return;
+    if (!w || !w.id.startsWith('manson_')) return;
 
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.rotate(player.angle);
 
-    const isSlashing = player.slashTimer > 0;
-    const slashNorm = isSlashing ? 1 - (player.slashTimer / player.slashMax) : 0;
-
     if (w.id === 'manson_reaper_shotgun') {
-      poly13('#14111a', [[8, -5.5], [29, -5.5], [29, 5.5], [8, 5.5]]);
-      poly13('#ff2a4b', [[10, -3], [27, -3], [27, -1], [10, -1]]);
-      poly13('#ff2a4b', [[10, 1], [27, 1], [27, 3], [10, 3]]);
-      drawCrucifixBarrel(32, 0, 5.2, '#ff2a4b');
-      if (isSlashing) {
-        ctx.strokeStyle = '#ff2a4b';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(10, 0, 44, -0.7, 0.7);
-        ctx.stroke();
-      }
+      poly('#14111a', [[8, -4.5], [30, -4.5], [30, 4.5], [8, 4.5]]);
+      poly('#ff2a4b', [[12, -5.5], [18, -5.5], [18, 5.5], [12, 5.5]]);
+      poly('#e2e8f0', [[28, -2.5], [35, 0], [28, 2.5]]);
+      poly('#ff2a4b', [[21, -7], [25, -7], [25, 7], [21, 7]]);
+      poly('#ff2a4b', [[19, -4], [27, -4], [27, 4], [19, 4]]);
     } else if (w.id === 'manson_apocalypse_blade') {
-      ctx.save();
-      if (isSlashing) {
-        ctx.translate(6, 5 * player.slashCombo);
-        ctx.rotate((-1.35 + slashNorm * 2.7) * player.slashCombo);
-      } else {
-        ctx.translate(7, 5);
-        ctx.rotate(0.22);
-      }
-      poly13('#181422', [[-2, -2.5], [7, -2.5], [7, 2.5], [-2, 2.5]]);
-      drawCrucifixBarrel(8, 0, 5.5, '#ff70a6');
-      poly13('#f8fafc', [[12, -5], [38, 0], [12, 5]]);
-      poly13('#ff2a4b', [[14, -1.5], [35, 0], [14, 1.5]]);
-      if (isSlashing) {
+      const sw = player.slashTimer > 0 ? 1 - player.slashTimer / player.slashMax : null;
+      ctx.translate(7, 5);
+      ctx.rotate(sw === null ? 0.25 : (sw * 3.0 - 1.5) * player.slashCombo);
+      poly('#181421', [[-10, -2.5], [3, -2.5], [3, 2.5], [-10, 2.5]]);
+      poly('#ff2a4b', [[2, -9], [7, 0], [2, 9], [0, 0]]);
+      poly('#f8fafc', [[6, -4], [24, -5.5], [38, 0], [24, 5.5], [6, 4]]);
+      poly('#ff70a6', [[10, -1.2], [33, 0], [10, 1.2]]);
+      if (sw !== null) {
         ctx.strokeStyle = '#ff70a6';
-        ctx.lineWidth = 7;
+        ctx.lineWidth = 8;
         ctx.beginPath();
-        ctx.arc(4, 0, 56, -1.2, 1.2);
+        ctx.arc(0, 0, 56, -1.2, 1.2);
         ctx.stroke();
       }
-      ctx.restore();
     } else if (w.id === 'manson_eclipse_scythe') {
-      ctx.save();
-      if (isSlashing) {
-        ctx.translate(8, 5);
-        ctx.rotate((-1.45 + slashNorm * 2.9) * player.slashCombo);
-      } else {
-        ctx.translate(8, 5);
-        ctx.rotate(0.32);
-      }
-      ctx.strokeStyle = '#1e162b';
-      ctx.lineWidth = 5;
+      const sw = player.slashTimer > 0 ? 1 - player.slashTimer / player.slashMax : null;
+      ctx.translate(8, 5);
+      ctx.rotate(sw === null ? 0.35 : (sw * 3.0 - 1.5) * player.slashCombo);
+      line(-15, 0, 38, 0, '#271c38', 5.5);
+      line(-15, 0, 38, 0, '#ff2a4b', 1.5);
+      ctx.fillStyle = '#c77dff';
       ctx.beginPath();
-      ctx.moveTo(-14, 0);
-      ctx.lineTo(38, 0);
-      ctx.stroke();
-
-      drawCrucifixBarrel(38, 0, 5.5, '#ff2a4b');
-
-      ctx.strokeStyle = '#c77dff';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(38, -4);
-      ctx.quadraticCurveTo(62, 6, 42, 36);
-      ctx.stroke();
-
+      ctx.moveTo(35, -3);
+      ctx.quadraticCurveTo(64, 6, 42, 38);
+      ctx.quadraticCurveTo(48, 12, 30, 4);
+      ctx.closePath();
+      ctx.fill();
       ctx.strokeStyle = '#ff70a6';
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(40, -1);
-      ctx.quadraticCurveTo(58, 7, 43, 32);
       ctx.stroke();
-
-      if (isSlashing) {
-        ctx.strokeStyle = '#c77dff';
-        ctx.lineWidth = 10;
+      if (sw !== null) {
+        ctx.strokeStyle = '#c77dffaa';
+        ctx.lineWidth = 14;
         ctx.beginPath();
-        ctx.arc(4, 0, 62, -1.3, 1.3);
+        ctx.arc(0, 0, 62, -1.1, 1.1);
         ctx.stroke();
       }
-      ctx.restore();
     }
 
     ctx.restore();
@@ -5051,105 +5073,92 @@ draw = function(){
 </script>
 
 <script>
-// ===== v14: Controles táctiles completos para móvil / tablet =====
+// ===== v14: Controles táctiles (joystick, botones de acción y diálogo) =====
 (function(){
   const joyZone = document.getElementById('joy-zone');
   const joyStick = document.getElementById('joy-stick');
-  const tAtk = document.getElementById('t-atk');
-  const tDash = document.getElementById('t-dash');
-  const tSpecial = document.getElementById('t-special');
-  const tParry = document.getElementById('t-parry');
-  const tInteract = document.getElementById('t-interact');
-  const tReload = document.getElementById('t-reload');
-  const tWeapon = document.getElementById('t-weapon');
-  const tInv = document.getElementById('t-inv');
-  const tPause = document.getElementById('t-pause');
+  if (!joyZone || !joyStick) return;
 
   let joyTouchId = null;
   let atkTouchId = null;
-  const maxRadius = 38;
-
-  function setStick(dx, dy) {
-    const dist = Math.hypot(dx, dy);
-    const clamped = Math.min(dist, maxRadius);
-    const angle = dist > 0.001 ? Math.atan2(dy, dx) : 0;
-    const sx = Math.cos(angle) * clamped;
-    const sy = Math.sin(angle) * clamped;
-    if (joyStick) {
-      joyStick.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
-    }
-    if (clamped < 5) {
-      joyVec.x = 0;
-      joyVec.y = 0;
-      joyVec.active = false;
-    } else {
-      joyVec.x = sx / maxRadius;
-      joyVec.y = sy / maxRadius;
-      joyVec.active = true;
-    }
-  }
 
   function resetJoy() {
     joyTouchId = null;
-    setStick(0, 0);
+    joyVec.active = false;
+    joyVec.x = 0;
+    joyVec.y = 0;
+    joyStick.style.transform = 'translate(0px, 0px)';
   }
 
-  if (joyZone) {
-    joyZone.addEventListener('touchstart', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      getAudioCtx();
-      const t = e.changedTouches[0];
-      if (!t) return;
-      joyTouchId = t.identifier;
-      const rect = joyZone.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      setStick(t.clientX - cx, t.clientY - cy);
-    }, { passive: false });
-
-    joyZone.addEventListener('touchmove', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        const t = e.changedTouches[i];
-        if (t.identifier === joyTouchId) {
-          const rect = joyZone.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2;
-          const cy = rect.top + rect.height / 2;
-          setStick(t.clientX - cx, t.clientY - cy);
-          break;
-        }
-      }
-    }, { passive: false });
-
-    const endJoy = e => {
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        if (e.changedTouches[i].identifier === joyTouchId) {
-          resetJoy();
-          break;
-        }
-      }
-    };
-    joyZone.addEventListener('touchend', endJoy, { passive: false });
-    joyZone.addEventListener('touchcancel', endJoy, { passive: false });
+  function updateJoyFromClientXY(cx, cy) {
+    const rect = joyZone.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const maxR = Math.max(24, rect.width * 0.36);
+    let dx = cx - centerX;
+    let dy = cy - centerY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyStick.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    joyVec.x = dx / maxR;
+    joyVec.y = dy / maxR;
+    joyVec.active = dist > 6;
   }
 
+  joyZone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    getAudioCtx();
+    if (joyTouchId !== null) return;
+    const t = e.changedTouches[0];
+    joyTouchId = t.identifier;
+    updateJoyFromClientXY(t.clientX, t.clientY);
+  }, { passive: false });
+
+  joyZone.addEventListener('touchmove', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) {
+        updateJoyFromClientXY(t.clientX, t.clientY);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  const endJoy = e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) {
+        resetJoy();
+        break;
+      }
+    }
+  };
+  joyZone.addEventListener('touchend', endJoy);
+  joyZone.addEventListener('touchcancel', endJoy);
+
+  const tAtk = document.getElementById('t-atk');
   if (tAtk) {
     tAtk.addEventListener('touchstart', e => {
       e.preventDefault();
       e.stopPropagation();
       getAudioCtx();
-      const t = e.changedTouches[0];
-      if (t) atkTouchId = t.identifier;
+      if (activeDialog) {
+        closeDialog();
+        return;
+      }
+      atkTouchId = e.changedTouches[0].identifier;
       tAtk.classList.add('pressed');
       mouse.down = true;
       performAttack();
     }, { passive: false });
 
-    const stopAtk = e => {
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        if (e.changedTouches[i].identifier === atkTouchId) {
+    const releaseAtk = e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === atkTouchId) {
           atkTouchId = null;
           mouse.down = false;
           tAtk.classList.remove('pressed');
@@ -5157,48 +5166,47 @@ draw = function(){
         }
       }
     };
-    tAtk.addEventListener('touchend', stopAtk, { passive: false });
-    tAtk.addEventListener('touchcancel', stopAtk, { passive: false });
+    tAtk.addEventListener('touchend', releaseAtk);
+    tAtk.addEventListener('touchcancel', releaseAtk);
   }
 
-  function bindTapButton(btn, fn) {
-    if (!btn) return;
-    btn.addEventListener('touchstart', e => {
+  function bindTapButton(id, fn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('touchstart', e => {
       e.preventDefault();
       e.stopPropagation();
       getAudioCtx();
-      btn.classList.add('pressed');
+      el.classList.add('pressed');
       fn();
     }, { passive: false });
-    const release = e => {
-      e.preventDefault();
-      btn.classList.remove('pressed');
-    };
-    btn.addEventListener('touchend', release, { passive: false });
-    btn.addEventListener('touchcancel', release, { passive: false });
-    btn.addEventListener('click', e => {
+    const up = () => el.classList.remove('pressed');
+    el.addEventListener('touchend', up);
+    el.addEventListener('touchcancel', up);
+    el.addEventListener('click', e => {
       e.preventDefault();
       getAudioCtx();
       fn();
     });
   }
 
-  bindTapButton(tDash, () => triggerDash());
-  bindTapButton(tSpecial, () => special());
-  bindTapButton(tParry, () => {
-    if (typeof window.triggerParryAction === 'function') window.triggerParryAction();
-  });
-  bindTapButton(tInteract, () => interact());
-  bindTapButton(tReload, () => {
-    if (state === 'play' && !inventoryOpen) startReload();
-  });
-  bindTapButton(tWeapon, () => {
-    if (typeof window.cycleNextWeapon === 'function') window.cycleNextWeapon();
-  });
-  bindTapButton(tInv, () => toggleInventory());
-  bindTapButton(tPause, () => {
-    if (typeof window.togglePauseMenu === 'function') window.togglePauseMenu();
-  });
+  bindTapButton('t-dash', () => triggerDash());
+  bindTapButton('t-special', () => { if (typeof special === 'function') special(); });
+  bindTapButton('t-parry', () => { if (typeof window.triggerParryAction === 'function') window.triggerParryAction(); });
+  bindTapButton('t-interact', () => interact());
+  bindTapButton('t-reload', () => startReload());
+  bindTapButton('t-weapon', () => { if (typeof window.cycleNextWeapon === 'function') window.cycleNextWeapon(); });
+  bindTapButton('t-inv', () => toggleInventory());
+  bindTapButton('t-pause', () => { if (typeof window.togglePauseMenu === 'function') window.togglePauseMenu(); });
+
+  const btnDlgOk = document.getElementById('btn-dlg-ok');
+  if (btnDlgOk) {
+    btnDlgOk.addEventListener('touchend', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (activeDialog) closeDialog();
+    }, { passive: false });
+  }
 })();
 </script>
 </body>
